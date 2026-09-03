@@ -10,7 +10,7 @@ Personal fitness tracker for logging meals, workouts, and sleep. Entries come fr
 ![TypeScript](https://img.shields.io/badge/TypeScript-Vite_8-3178C6)
 ![Docker](https://img.shields.io/badge/Deploy-Docker_on_Render-2496ED)
 
-**Live:** *(add your Vercel URL here)*
+**Live:** (https://ez-fit.vercel.app)
 
 ## Architecture
 
