@@ -6,8 +6,9 @@ namespace EzFit.Repositories.Interfaces
     // Every method takes the person: somebody else's entry looks exactly like one that does not exist.
     public interface IEntryRepository
     {
-        // All or nothing. False when one of the client ids is already saved.
-        Task<bool> TryAddAsync(IReadOnlyCollection<Entry> entries, CancellationToken cancellationToken = default);
+        // All or nothing, together with deleting the old sleep of the given days.
+        // False when one of the client ids is already saved.
+        Task<bool> TryAddAsync(IReadOnlyCollection<Entry> entries, IReadOnlyCollection<int> clearSleepOfDays, CancellationToken cancellationToken = default);
 
         Task<Entry?> FindAsync(int userId, int id, CancellationToken cancellationToken = default);
         Task SaveAsync(CancellationToken cancellationToken = default);

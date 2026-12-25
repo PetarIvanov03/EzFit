@@ -17,13 +17,28 @@ namespace EzFit.Repositories
             _context = context;
         }
 
-        public async Task<bool> TryAddAsync(IReadOnlyCollection<Entry> entries, CancellationToken cancellationToken = default)
+        public async Task<bool> TryAddAsync(IReadOnlyCollection<Entry> entries, IReadOnlyCollection<int> clearSleepOfDays, CancellationToken cancellationToken = default)
         {
+            var clientIds = entries.Select(e => e.ClientId).ToList();
             _context.Entries.AddRange(entries);
 
             try
             {
-                await _context.SaveChangesAsync(cancellationToken);
+                // After a lost connection the whole transaction runs again, unless it had already gone through.
+                await _context.Database.CreateExecutionStrategy().ExecuteInTransactionAsync(
+                    async token =>
+                    {
+                        if (clearSleepOfDays.Count > 0)
+                            await _context.Entries
+                                .Where(e => e.Type == EntryType.Sleep && clearSleepOfDays.Contains(e.DayId))
+                                .ExecuteDeleteAsync(token);
+
+                        await _context.SaveChangesAsync(acceptAllChangesOnSuccess: false, token);
+                    },
+                    token => _context.Entries.AsNoTracking().AnyAsync(e => clientIds.Contains(e.ClientId), token),
+                    cancellationToken);
+
+                _context.ChangeTracker.AcceptAllChanges();
                 return true;
             }
             catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })

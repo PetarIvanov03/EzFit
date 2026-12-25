@@ -32,7 +32,7 @@ namespace EzFit.Services
 
             if (missing.Count > 0)
             {
-                var added = await _entryRepository.TryAddAsync(await CreateAsync(userId, missing, cancellationToken), cancellationToken);
+                var added = await AddMissingAsync(userId, missing, cancellationToken);
                 saved = await _entryRepository.GetByClientIdsAsync(userId, clientIds, cancellationToken);
 
                 // Not added and still not there: the id belongs to somebody else's entry.
@@ -62,13 +62,13 @@ namespace EzFit.Services
         public Task<bool> DeleteAsync(int userId, int id, CancellationToken cancellationToken = default) =>
             _entryRepository.DeleteAsync(userId, id, cancellationToken);
 
-        private async Task<List<Entry>> CreateAsync(int userId, List<NewEntryDto> entries, CancellationToken cancellationToken)
+        private async Task<bool> AddMissingAsync(int userId, List<NewEntryDto> entries, CancellationToken cancellationToken)
         {
             var dayIds = new Dictionary<DateOnly, int>();
             foreach (var date in entries.Select(e => e.Date!.Value).Distinct())
                 dayIds[date] = await _dayRepository.GetOrCreateIdAsync(userId, date, cancellationToken);
 
-            return entries.Select(dto =>
+            var created = entries.Select(dto =>
             {
                 var entry = new Entry
                 {
@@ -79,6 +79,9 @@ namespace EzFit.Services
                 EntryMapper.Apply(dto, entry);
                 return entry;
             }).ToList();
+
+            var clearSleepOfDays = entries.Where(e => e.ReplacesSleep).Select(e => dayIds[e.Date!.Value]).Distinct().ToList();
+            return await _entryRepository.TryAddAsync(created, clearSleepOfDays, cancellationToken);
         }
     }
 }

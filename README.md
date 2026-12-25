@@ -1,6 +1,6 @@
 # EzFit
 
-Personal fitness tracker for logging meals, workouts, and sleep. Entries come from free text or a screenshot (a nutrition label, a workout summary), and an AI service extracts structured data — calories, macros, duration, heart rate, sleep stages — instead of requiring manual form entry.
+How much can I still eat today? EzFit answers with one number. Write or photograph a meal, a workout or a night's sleep: AI turns it into calories, macros, minutes and heart rate, you check the numbers and save.
 
 ![.NET](https://img.shields.io/badge/.NET-10-512BD4)
 ![ASP.NET Core](https://img.shields.io/badge/ASP.NET_Core-Web_API-512BD4)
@@ -22,15 +22,15 @@ Controllers → Services → Repositories → AppDbContext → PostgreSQL
 
 | Layer | Responsibility |
 |---|---|
-| `Controllers` | Thin, one per resource (`Day`, `Entry`, `Log`). Request validation and upload limits; no business logic. |
-| `Services` | Day summaries, entry creation, image processing, AI extraction orchestration. |
+| `Controllers` | Thin, one per resource (`Day`, `Entry`, `Log`, `Profile`). Request validation and upload limits; no business logic. |
+| `Services` | Entries, AI extraction and the mapping of its answer into drafts. |
 | `Repositories` | Data access over EF Core; the service layer never touches `DbContext` directly. |
 | `Data/AppDbContext.cs` | EF Core context and entity configuration against PostgreSQL. |
 | `IAiService` | Extraction boundary. Implemented by `GeminiAiService`; the rest of the app has no Gemini-specific code. |
 
-`GeminiAiService` sends free text and uploaded images to Gemini using function calling — tools named `record_meal`, `record_activity`, `record_sleep`, and `reject_entry` — and maps the structured tool-call response into entries. `reject_entry` exists so the model has an explicit way to refuse input it can't parse, instead of hallucinating values into a record.
+`GeminiAiService` sends free text and uploaded images to Gemini using function calling — tools named `record_meal`, `record_activity`, `record_sleep`, and `reject_entry` — and maps the structured tool-call response into drafts, which the person checks before anything is saved. `reject_entry` exists so the model has an explicit way to refuse input it can't parse, instead of hallucinating values into a record.
 
-The frontend is a Vite/React SPA: `pages/` holds the three routed views (day list, day detail, add entry), `components/` holds shared UI and shadcn-style primitives under `ui/`, and `api/` wraps the backend endpoints with Axios and TanStack Query.
+The frontend is a Vite/React SPA. `pages/` holds the screens (a day, history, goals), `components/` what they are made of, `lib/` the calculations and their tests, and `api/` one interface, `Api`, with everything the screens need from outside. Totals, averages and what is left are calculated on the phone from the entries, so they always agree with the list under them.
 
 ## Design decisions
 
@@ -40,23 +40,31 @@ Extraction goes through Gemini's tool interface rather than asking for JSON in a
 **2. `IAiService` abstraction over a direct `HttpClient` call**
 Gemini is called directly over `HttpClient` with no SDK, behind an `IAiService` interface. No SDK means no dependency that lags the API and no vendor types leaking into the domain; the interface means a second provider is a new implementation, not a refactor. The cost is hand-maintaining the request/response shapes when the API changes.
 
-**3. Header-only image checks before decoding**
-`ImageService` reads image dimensions from the file header and rejects anything over `MaxPixels` / `MaxDimension` *before* the image is decoded. A small compressed file can expand to gigabytes of pixel data in memory; checking after decode is checking too late. Uploads that pass are re-encoded to WebP via SixLabors.ImageSharp.
+**3. AI drafts, the person saves**
+`POST /api/log` returns drafts and writes nothing. Saving goes through `POST /api/entry`, the same way as an entry typed by hand. A guess of the model never lands in the history unseen, and drafts it is unsure about are marked. The cost is one more tap.
 
-**4. Split rate limits for the AI endpoint**
-`POST /api/log` is limited to 10 requests per 60s per IP; the rest of `/api` gets 60/60s. `/api/log` costs a paid model call and image processing per request, so it needs a tighter budget than a read endpoint that hits Postgres. Both are fixed-window and partitioned by client IP.
+**4. Photos are prepared on the phone**
+The browser shrinks photos to WebP and cuts long screenshots into overlapping parts before sending. Uploads are small, and the server never decodes a file from a stranger: it checks the type by the first bytes, passes the photo on and stores nothing.
 
-**5. `X-Api-Key` as an acknowledged stopgap, not security**
+**5. An entry has an id made on the phone**
+When an answer gets lost and the same entry is sent again, the server finds the id and returns what is already saved, so nothing is counted twice.
+
+**6. Split rate limits for the AI endpoint**
+`POST /api/log` is limited to 10 requests per 60s per IP; the rest of `/api` gets 60/60s. `/api/log` costs a model call per request, so it needs a tighter budget than a read endpoint that hits Postgres. Both are fixed-window and partitioned by client IP.
+
+**7. `X-Api-Key` as an acknowledged stopgap, not security**
 When `Security:ApiKey` is set, `ApiKeyMiddleware` requires a matching header on every `/api` request. This raises the bar against casual scripted abuse while the app has no auth — but the key ships in the public frontend bundle, so anyone who opens devtools has it. It is not a substitute for per-user authentication, which is a planned later stage.
 
 ## API endpoints
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /api/day?date=YYYY-MM-DD` | Summary for a single day |
-| `GET /api/day/list?count=7` | Summaries for the N most recent days (max 30) |
-| `POST /api/entry?date=YYYY-MM-DD` | Create an entry manually |
-| `POST /api/log?date=YYYY-MM-DD` | Form-data (`message`, `images[]`); runs AI extraction and creates the resulting entries |
+| `GET /api/day?date=YYYY-MM-DD` | One day with its entries |
+| `GET /api/day/list?count=30&before=YYYY-MM-DD` | The newest days that have entries (max 60); `before` reads further back |
+| `POST /api/entry` | Add 1–20 entries, all or none |
+| `PUT /api/entry/{id}`, `DELETE /api/entry/{id}` | Change or delete an entry |
+| `GET /api/profile`, `PUT /api/profile` | Daily goals and the body data for the calculator |
+| `POST /api/log` | Form-data (`message`, `images[]`, `now`); AI extraction, returns drafts and saves nothing |
 
 Swagger UI is available at `/swagger` in development.
 
@@ -67,15 +75,13 @@ Swagger UI is available at `/swagger` in development.
 | .NET / ASP.NET Core Web API | 10 |
 | Entity Framework Core | 10 |
 | Npgsql.EntityFrameworkCore.PostgreSQL | 10 |
-| SixLabors.ImageSharp | 3.1.12 |
 | Swashbuckle.AspNetCore (dev only) | 10 |
 | React | 19 |
 | TypeScript / Vite | Vite 8 |
 | React Router | 7 |
 | TanStack Query | 5 |
 | Tailwind CSS | 4 |
-| Radix UI (shadcn-style) | — |
-| Axios, oxlint | — |
+| Vitest, oxlint | — |
 
 **Infrastructure:** backend as a Docker container on Render (free tier), PostgreSQL on Neon (free tier), frontend on Vercel.
 
@@ -115,9 +121,7 @@ Serves on `https://localhost:7059` and `http://localhost:5222`.
 
 | Key | Default | Purpose |
 |---|---|---|
-| `Uploads:MaxFileSizeBytes` | 10 MB | Per-file cap, enforced in `LogController` |
-| `Uploads:MaxFileCount` | 5 | Max images per `/api/log` request |
-| `Uploads:MaxPixels` / `MaxDimension` | — | Header-only checks in `ImageService` |
+| `Uploads:MaxFiles` / `MaxFileBytes` / `MaxTotalBytes` | 20 / 3 MB / 14 MB | What one `/api/log` request may carry |
 | `RateLimiting:Log:PermitLimit` / `WindowSeconds` | 10 / 60s | `POST /api/log` |
 | `RateLimiting:Api:PermitLimit` / `WindowSeconds` | 60 / 60s | Rest of `/api` |
 | `CurrentUser:Id` | 1 | Fixed user id read by `ICurrentUserProvider` until auth lands |
@@ -133,12 +137,12 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Set `VITE_API_URL` to match the backend profile you're running (defaults to `https://localhost:7059/api`). If the browser rejects the self-signed dev certificate, open the Swagger URL once to accept it, or point at `http://localhost:5222/api`. If the backend has `Security:ApiKey` configured, set `VITE_API_KEY` to the same value.
+Set `VITE_API_URL` to match the backend you're running (defaults to `http://localhost:5222/api`). If the backend has `Security:ApiKey` configured, set `VITE_API_KEY` to the same value.
 
 ## Workflow
 
 - **Git flow:** `feature/*` → `develop` → `main`, plus `hotfix/*` from `main` into both. `main` is the live app.
-- **Checks:** every pull request lints and builds the frontend and builds the backend ([`check.yml`](.github/workflows/check.yml)).
+- **Checks:** every pull request lints, tests and builds the frontend and builds the backend ([`check.yml`](.github/workflows/check.yml)).
 
 ## Known limitations
 
@@ -146,10 +150,8 @@ Set `VITE_API_URL` to match the backend profile you're running (defaults to `htt
 
 **Local dev shares the production database.** There is no separate local Postgres instance; running the backend locally reads and writes the same Neon database the deployment uses. A `docker-compose` Postgres for local development is the intended fix.
 
-**No automated tests.** The project has no test suite yet.
+**No backend tests.** The calculations in the frontend are tested with Vitest; the backend has no test suite yet.
 
 **Single AI provider.** Extraction goes through Gemini only. A Claude-based fallback is planned; the `IAiService` boundary exists so it doesn't require restructuring.
 
-**Uploaded images are not durably stored.** Render's filesystem is ephemeral — files written to `App_Data/uploads` are lost on every redeploy and cold start, so `Entry.ImagePath` values can point at files that no longer exist. External object storage is a future step.
-
-**Free-tier cold starts.** The Render backend sleeps after 15 minutes idle; the first request after that is slow.
+**Free-tier cold starts.** The Render backend sleeps after 15 minutes idle; the first request after that takes up to a minute. The app shows the last known days in the meantime.
