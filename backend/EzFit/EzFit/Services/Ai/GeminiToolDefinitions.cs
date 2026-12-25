@@ -1,4 +1,4 @@
-﻿namespace EzFit.Services.Ai
+namespace EzFit.Services.Ai
 {
     public static class GeminiToolDefinitions
     {
@@ -19,6 +19,15 @@
             };
         }
 
+        private static readonly object OccurredAt = new
+        {
+            type = "STRING",
+            description = "When it happened, in the person's local time and without a time zone: 2026-12-25T13:00, " +
+                "or only the date, 2026-12-25, when the time is not known. If the text/photo references a relative date " +
+                "(yesterday, this morning, 3 days ago) or shows an explicit date, resolve it to an absolute date using the " +
+                "local date and time given in the prompt. If no date/time is recognizable at all, omit this field entirely."
+        };
+
         private static readonly object RecordMeal = new
         {
             name = "record_meal",
@@ -29,8 +38,7 @@
                 properties = new
                 {
                     title = new { type = "STRING", description = "Short title for the meal, e.g. 'Fried eggs'" },
-                    raw_text = new { type = "STRING", description = "The user's original description, if any" },
-                    occurred_at = new { type = "STRING", description = "ISO 8601 timestamp. If the text/photo references a relative date (yesterday, this morning, 3 days ago) or shows an explicit date, resolve it to an absolute date using the reference date given in the prompt. If no date/time is recognizable at all, omit this field entirely." },
+                    occurred_at = OccurredAt,
                     food_kcal = new { type = "INTEGER", description = "Total calories of the meal" },
                     protein = new { type = "NUMBER", description = "Protein in grams" },
                     fats = new { type = "NUMBER", description = "Fat in grams" },
@@ -52,8 +60,7 @@
                 properties = new
                 {
                     title = new { type = "STRING", description = "Short title, e.g. 'Running' or 'Cycling'" },
-                    raw_text = new { type = "STRING" },
-                    occurred_at = new { type = "STRING", description = "ISO 8601 timestamp. If the text/photo references a relative date (yesterday, this morning, 3 days ago) or shows an explicit date, resolve it to an absolute date using the reference date given in the prompt. If no date/time is recognizable at all, omit this field entirely." },
+                    occurred_at = OccurredAt,
                     activity_kcal = new { type = "INTEGER", description = "Calories burned" },
                     duration_min = new { type = "INTEGER", description = "Duration in minutes" },
                     distance_km = new { type = "NUMBER" },
@@ -78,8 +85,7 @@
                 properties = new
                 {
                     title = new { type = "STRING" },
-                    raw_text = new { type = "STRING" },
-                    occurred_at = new { type = "STRING", description = "ISO 8601 timestamp. If the text/photo references a relative date (yesterday, this morning, 3 days ago) or shows an explicit date, resolve it to an absolute date using the reference date given in the prompt. If no date/time is recognizable at all, omit this field entirely." },
+                    occurred_at = OccurredAt,
                     total_sleep_min = new { type = "INTEGER", description = "Total sleep minutes" },
                     deep_min = new { type = "INTEGER" },
                     rem_min = new { type = "INTEGER" },

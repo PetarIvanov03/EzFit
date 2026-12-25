@@ -1,11 +1,10 @@
+using System.ComponentModel.DataAnnotations;
+using EzFit.Accounts;
 using EzFit.DTOs.Requests;
 using EzFit.DTOs.Responses;
 using EzFit.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using System;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace EzFit.Controllers
 {
@@ -15,27 +14,25 @@ namespace EzFit.Controllers
     public class EntryController : ControllerBase
     {
         private readonly IEntryService _entryService;
-        private readonly ICurrentUserProvider _currentUserProvider;
 
-        public EntryController(IEntryService entryService, ICurrentUserProvider currentUserProvider)
+        public EntryController(IEntryService entryService)
         {
             _entryService = entryService;
-            _currentUserProvider = currentUserProvider;
         }
 
-        // POST api/entry?date=2026-08-09
+        // POST api/entry
         [HttpPost]
-        public async Task<ActionResult<EntryDto>> AddEntry([FromQuery] DateOnly date, [FromBody] CreateEntryDto dto, CancellationToken cancellationToken)
-        {
-            try
-            {
-                var result = await _entryService.AddEntryAsync(_currentUserProvider.UserId, date, dto, cancellationToken);
-                return Ok(result);
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(new { error = ex.Message });
-            }
-        }
+        public async Task<ActionResult<List<EntryDto>>> Add([FromBody, MinLength(1), MaxLength(20)] List<NewEntryDto> entries, CancellationToken cancellationToken) =>
+            await _entryService.AddAsync(User.GetUserId(), entries, cancellationToken);
+
+        // PUT api/entry/5
+        [HttpPut("{id:int}")]
+        public async Task<ActionResult<EntryDto>> Update(int id, [FromBody] UpdateEntryDto entry, CancellationToken cancellationToken) =>
+            await _entryService.UpdateAsync(User.GetUserId(), id, entry, cancellationToken) is { } updated ? updated : NotFound();
+
+        // DELETE api/entry/5
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken) =>
+            await _entryService.DeleteAsync(User.GetUserId(), id, cancellationToken) ? NoContent() : NotFound();
     }
 }

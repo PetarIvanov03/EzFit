@@ -1,12 +1,10 @@
-﻿using EzFit.DTOs.Requests;
+using EzFit.DTOs.Requests;
 using EzFit.DTOs.Responses;
 using EzFit.Entities;
+using EzFit.Exceptions;
 using EzFit.Repositories.Interfaces;
 using EzFit.Services.Interfaces;
 using EzFit.Services.Mappers;
-using System;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace EzFit.Services
 {
@@ -20,95 +18,70 @@ namespace EzFit.Services
             _entryRepository = entryRepository;
             _dayRepository = dayRepository;
         }
-        // Note: one call = one Entry = one type.
-        // If the AI recognizes multiple events in a single photo (e.g. food + sleep),
-        // the controller/AI layer makes a separate call to this method for each.
-        public async Task<EntryDto> AddEntryAsync(int userId, DateOnly date, CreateEntryDto dto, CancellationToken cancellationToken = default)
+
+        // Entries checked together are saved together: one bad entry saves none of them.
+        // A phone that got no answer sends the same client ids again and gets back what is already saved.
+        public async Task<List<EntryDto>> AddAsync(int userId, IReadOnlyList<NewEntryDto> entries, CancellationToken cancellationToken = default)
         {
-            Validate(dto);
+            var clientIds = entries.Select(e => e.ClientId!.Value).ToList();
+            if (clientIds.Distinct().Count() != clientIds.Count)
+                throw new BadInputException("The same entry was sent twice.");
 
-            var day = await _dayRepository.GetOrCreateAsync(userId, date, cancellationToken);
+            var saved = await _entryRepository.GetByClientIdsAsync(userId, clientIds, cancellationToken);
+            var missing = entries.Where(e => !saved.ContainsKey(e.ClientId!.Value)).ToList();
 
-            var entry = new Entry
+            if (missing.Count > 0)
             {
-                DayId = day.Id,
-                Type = dto.Type,
-                Title = dto.Title,
-                RawText = dto.RawText,
-                OccurredAt = dto.OccurredAt,
-                ImagePath = dto.ImagePath,
-                AiRawResponse = dto.AiRawResponse,
-                CreatedAt = DateTime.UtcNow
-            };
+                var added = await AddMissingAsync(userId, missing, cancellationToken);
+                saved = await _entryRepository.GetByClientIdsAsync(userId, clientIds, cancellationToken);
 
-            switch (dto.Type)
-            {
-                case EntryType.Meal:
-                    entry.NutritionData = new NutritionData
-                    {
-                        Kcal = dto.FoodKcal ?? 0,
-                        Protein = dto.Protein ?? 0,
-                        Fats = dto.Fats ?? 0,
-                        Carbs = dto.Carbs ?? 0
-                    };
-                    break;
-
-                case EntryType.Activity:
-                    entry.ActivityData = new ActivityData
-                    {
-                        Kcal = dto.ActivityKcal ?? 0,
-                        DurationMin = dto.DurationMin ?? 0,
-                        DistanceKm = dto.DistanceKm,
-                        AvgHr = dto.AvgHr,
-                        MaxHr = dto.MaxHr,
-                        ElevationM = dto.ElevationM,
-                        Steps = dto.Steps
-                    };
-                    break;
-
-                case EntryType.Sleep:
-                    entry.SleepData = new SleepData
-                    {
-                        TotalMin = dto.TotalSleepMin ?? 0,
-                        DeepMin = dto.DeepMin,
-                        RemMin = dto.RemMin,
-                        LightMin = dto.LightMin,
-                        Score = dto.SleepScore
-                    };
-                    break;
-
-                case EntryType.Note:
-                    break;
+                // Not added and still not there: the id belongs to somebody else's entry.
+                if (!added && saved.Count < clientIds.Count)
+                    throw new BadInputException("The entries could not be saved. Please try again.");
             }
 
-            await _entryRepository.AddAsync(entry, cancellationToken);
-
-            return EntryMapper.ToDto(entry);
+            return clientIds.Select(id => saved[id]).ToList();
         }
 
-        private static void Validate(CreateEntryDto dto)
+        public async Task<EntryDto?> UpdateAsync(int userId, int id, UpdateEntryDto dto, CancellationToken cancellationToken = default)
         {
-            if (dto.Type == EntryType.Meal)
-            {
-                if (dto.FoodKcal is > 3000)
-                    throw new ArgumentException("Calories for a single meal cannot exceed 3000.");
-                if (dto.FoodKcal is < 0 || dto.Protein is < 0 || dto.Fats is < 0 || dto.Carbs is < 0)
-                    throw new ArgumentException("Values cannot be negative.");
-            }
+            var entry = await _entryRepository.FindAsync(userId, id, cancellationToken);
+            if (entry is null)
+                return null;
 
-            if (dto.Type == EntryType.Activity)
-            {
-                if (dto.ActivityKcal is > 5000)
-                    throw new ArgumentException("Calories burned cannot exceed 5000.");
-                if (dto.ActivityKcal is < 0 || dto.DurationMin is < 0 || dto.DistanceKm is < 0 || dto.Steps is < 0)
-                    throw new ArgumentException("Values cannot be negative.");
-            }
+            if (entry.Type != dto.Type)
+                throw new BadInputException("The kind of an entry cannot be changed. Delete it and add a new one.");
 
-            if (dto.Type == EntryType.Sleep)
+            EntryMapper.Apply(dto, entry);
+            entry.DayId = await _dayRepository.GetOrCreateIdAsync(userId, dto.Date!.Value, cancellationToken);
+            await _entryRepository.SaveAsync(cancellationToken);
+
+            return await _entryRepository.GetAsync(userId, id, cancellationToken);
+        }
+
+        public Task<bool> DeleteAsync(int userId, int id, CancellationToken cancellationToken = default) =>
+            _entryRepository.DeleteAsync(userId, id, cancellationToken);
+
+        private async Task<bool> AddMissingAsync(int userId, List<NewEntryDto> entries, CancellationToken cancellationToken)
+        {
+            var dayIds = new Dictionary<DateOnly, int>();
+            foreach (var date in entries.Select(e => e.Date!.Value).Distinct())
+                dayIds[date] = await _dayRepository.GetOrCreateIdAsync(userId, date, cancellationToken);
+
+            var created = entries.Select(dto =>
             {
-                if (dto.TotalSleepMin is < 0 || dto.DeepMin is < 0 || dto.RemMin is < 0 || dto.LightMin is < 0)
-                    throw new ArgumentException("Values cannot be negative.");
-            }
+                var entry = new Entry
+                {
+                    ClientId = dto.ClientId,
+                    DayId = dayIds[dto.Date!.Value],
+                    CreatedAt = DateTime.UtcNow
+                };
+                EntryMapper.Apply(dto, entry);
+                return entry;
+            }).ToList();
+
+            var clearSleepOfDays = entries.Where(e => e.ReplacesSleep).Select(e => dayIds[e.Date!.Value]).Distinct().ToList();
+            return await _entryRepository.TryAddAsync(created, clearSleepOfDays, cancellationToken);
         }
     }
 }

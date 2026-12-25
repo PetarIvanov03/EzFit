@@ -1,15 +1,14 @@
-using EzFit.Entities;
-using System;
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
+using EzFit.DTOs.Responses;
 
 namespace EzFit.Repositories.Interfaces
 {
     public interface IDayRepository
     {
-        Task<Day?> GetByUserAndDateAsync(int userId, DateOnly date, CancellationToken cancellationToken = default);
-        Task<Day> GetOrCreateAsync(int userId, DateOnly date, CancellationToken cancellationToken = default);
-        Task<List<Day>> GetRecentByUserAsync(int userId, int count, CancellationToken cancellationToken = default);
+        Task<DayDto> GetAsync(int userId, DateOnly date, CancellationToken cancellationToken = default);
+
+        // The newest days that have something in them, newest first. "before" reads the next page.
+        Task<List<DayDto>> GetRecentAsync(int userId, int count, DateOnly? before, CancellationToken cancellationToken = default);
+
+        Task<int> GetOrCreateIdAsync(int userId, DateOnly date, CancellationToken cancellationToken = default);
     }
 }

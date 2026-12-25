@@ -1,4 +1,4 @@
-﻿using EzFit.Entities;
+using EzFit.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using System;
@@ -16,6 +16,8 @@ public class AppDbContext : DbContext
     public DbSet<NutritionData> NutritionData => Set<NutritionData>();
     public DbSet<ActivityData> ActivityData => Set<ActivityData>();
     public DbSet<SleepData> SleepData => Set<SleepData>();
+    public DbSet<Session> Sessions => Set<Session>();
+    public DbSet<AiUsage> AiUsage => Set<AiUsage>();
 
     private static readonly ValueConverter<DateTime, DateTime> UtcConverter = new(
         v => v.Kind == DateTimeKind.Utc ? v : DateTime.SpecifyKind(v, DateTimeKind.Utc),

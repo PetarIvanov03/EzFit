@@ -1,23 +1,18 @@
-export function formatMinutes(totalMinutes: number) {
-  const hours = Math.floor(totalMinutes / 60)
-  const minutes = totalMinutes % 60
-  return `${hours}h ${minutes}m`
+const wholeNumber = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 })
+const oneDecimal = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 })
+
+/** 1,240 */
+export const whole = (n: number) => wholeNumber.format(n)
+
+/** 12.5, but 12 and not 12.0 */
+export const decimal = (n: number) => oneDecimal.format(n)
+
+/** 7 h 10 min */
+export function duration(minutes: number): string {
+  const hours = Math.floor(minutes / 60)
+  const rest = Math.round(minutes % 60)
+  if (hours === 0) return `${rest} min`
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`
 }
 
-export function formatTime(iso: string | null | undefined) {
-  if (!iso) return "—"
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return "—"
-  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-}
-
-export function formatDateHeading(dateStr: string) {
-  const date = new Date(`${dateStr}T00:00:00`)
-  if (Number.isNaN(date.getTime())) return dateStr
-  return date.toLocaleDateString(undefined, {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  })
-}
+export const plural = (n: number, one: string, many = `${one}s`) => `${whole(n)} ${n === 1 ? one : many}`

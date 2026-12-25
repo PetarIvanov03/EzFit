@@ -1,150 +1,248 @@
+<div align="center">
+
+<img src="frontend/public/icon-192.png" width="88" alt="" />
+
 # EzFit
 
-Personal fitness tracker for logging meals, workouts, and sleep. Entries come from free text or a screenshot (a nutrition label, a workout summary), and an AI service extracts structured data — calories, macros, duration, heart rate, sleep stages — instead of requiring manual form entry.
+**How much can I still eat today? One number answers.**<br />
+Write a sentence or add a photo: a meal, a workout, a night's sleep. AI fills in the numbers, you check them and save.
 
-![.NET](https://img.shields.io/badge/.NET-8-512BD4)
-![ASP.NET Core](https://img.shields.io/badge/ASP.NET_Core-Web_API-512BD4)
-![EF Core](https://img.shields.io/badge/EF_Core-8.0.29-512BD4)
-![PostgreSQL](https://img.shields.io/badge/DB-PostgreSQL-336791)
-![React](https://img.shields.io/badge/React-19-61DAFB)
-![TypeScript](https://img.shields.io/badge/TypeScript-Vite_8-3178C6)
-![Docker](https://img.shields.io/badge/Deploy-Docker_on_Render-2496ED)
+[![Try the demo](https://img.shields.io/badge/▶_try_the_demo-964410?style=for-the-badge)](https://ez-fit.vercel.app/demo)
+&nbsp;
+[![Checks](https://github.com/PetarIvanov03/EzFit/actions/workflows/check.yml/badge.svg?branch=develop)](https://github.com/PetarIvanov03/EzFit/actions/workflows/check.yml)
 
-**Live:** https://ez-fit.vercel.app
+ASP.NET Core &nbsp;·&nbsp; PostgreSQL &nbsp;·&nbsp; React &nbsp;·&nbsp; Gemini &nbsp;·&nbsp; Render &nbsp;·&nbsp; Vercel
 
-## Architecture
+</div>
 
+<br />
+
+> [!NOTE]
+> **Try the demo** (made-up data, no account): **https://ez-fit.vercel.app/demo**. The real app on the same site needs an invite from the person who runs it.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/today-dark.png" />
+    <img src="docs/screenshots/today-light.png" width="250" alt="Today: 905 kcal left, protein, carbs and fat, and one field for a sentence or a photo" />
+  </picture>
+  &nbsp;&nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/check-dark.png" />
+    <img src="docs/screenshots/check-light.png" width="250" alt="Check and save: the run and the sleep that were read from one sentence" />
+  </picture>
+  &nbsp;&nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/history-dark.png" />
+    <img src="docs/screenshots/history-light.png" width="250" alt="History: the last two weeks as bars and every day with its calories" />
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/desktop-dark.png" />
+    <img src="docs/screenshots/desktop-light.png" width="780" alt="Today on a wide screen: the number on the left, the entries of the day on the right" />
+  </picture>
+</p>
+
+<p align="center"><sub>Pictures from the demo: a made-up person.</sub></p>
+
+## ✨ Highlights
+
+**What it does**
+- 🔢 **One number first:** what is left of today's calories, then protein, carbs and fat.
+- ✍️ **One sentence for everything:** "Two eggs and toast. Ran 5 km in 28 min. Slept 7 h 20 min." becomes three entries.
+- 📷 **Photos and screenshots:** a plate, a food label, a long screenshot from a sport or sleep app.
+- 🔁 **Usual meals in one tap,** taken from what you log most.
+- ✋ **By hand too,** without any AI. A comma and a dot both work.
+- 📅 **History and goals:** weeks with averages, and a calculator that suggests goals.
+- 🎮 **Demo** at `/demo`: the same screens on made-up data, with no account, no server and no AI.
+
+**Built to be trusted**
+- 👀 **AI only drafts.** Nothing is saved before you have seen it, and what the AI is not sure about is marked.
+- 🔐 **Accounts by invite.** Everybody sees only their own entries; another person's entry answers "not found".
+- 🚪 **Sign out everywhere,** and a new password signs out every other device at once.
+- 📦 **Your data is yours:** download all entries as a table, delete the account with everything in it.
+- 🧾 **Nothing is counted twice:** the same entry sent again after a lost answer is saved once.
+- 🐢 **Works on a slow server:** the last days open at once from the phone while the free server wakes up.
+- 🚦 **Limits** for sign-in attempts, requests and AI per person and day, so one person cannot use up the free quota for all.
+
+## 🧱 How it is built
+
+| Layer | Choice |
+| :-- | :-- |
+| Frontend | React 19 + Vite + TypeScript, Tailwind CSS, TanStack Query |
+| Backend | ASP.NET Core Web API on .NET 10, Entity Framework Core |
+| Database | PostgreSQL |
+| AI | Google Gemini with function calling, behind `IAiService` |
+| Accounts | Own sign-in from the platform's parts: `PasswordHasher`, random session tokens, an `AuthenticationHandler` |
+| Hosting | Vercel (frontend), Render in Docker (backend), Neon (database): free plans |
+
+```mermaid
+flowchart LR
+  B[Browser<br/>React] -->|session token| A[ASP.NET Core API]
+  A -->|own rows only| P[(PostgreSQL)]
+  A -->|text and photos| G[Gemini]
+  G -.->|drafts to check| B
+  D[Demo<br/>in memory] -.->|no network| B
 ```
-Controllers → Services → Repositories → AppDbContext → PostgreSQL
-                  ↓
-              IAiService → Gemini
-```
 
-| Layer | Responsibility |
-|---|---|
-| `Controllers` | Thin, one per resource (`Day`, `Entry`, `Log`). Request validation and upload limits; no business logic. |
-| `Services` | Day summaries, entry creation, image processing, AI extraction orchestration. |
-| `Repositories` | Data access over EF Core; the service layer never touches `DbContext` directly. |
-| `Data/AppDbContext.cs` | EF Core context and entity configuration against PostgreSQL. |
-| `IAiService` | Extraction boundary. Implemented by `GeminiAiService`; the rest of the app has no Gemini-specific code. |
+Totals, averages and what is left are calculated on the phone from the entries, so they always agree with the list under them.
 
-`GeminiAiService` sends free text and uploaded images to Gemini using function calling — tools named `record_meal`, `record_activity`, `record_sleep`, and `reject_entry` — and maps the structured tool-call response into entries. `reject_entry` exists so the model has an explicit way to refuse input it can't parse, instead of hallucinating values into a record.
+<details>
+<summary><b>Design decisions</b></summary>
+<br />
 
-The frontend is a Vite/React SPA: `pages/` holds the three routed views (day list, day detail, add entry), `components/` holds shared UI and shadcn-style primitives under `ui/`, and `api/` wraps the backend endpoints with Axios and TanStack Query.
+- **Function calling instead of parsing text.** The model answers through tools (`record_meal`, `record_activity`, `record_sleep`, `reject_entry`), so it returns typed values. `reject_entry` gives it a way to refuse instead of inventing numbers.
+- **AI drafts, the person saves.** `POST /api/log` writes nothing. Saving goes through `POST /api/entry`, the same way as an entry typed by hand. The cost is one more tap.
+- **No SDK for the AI.** Gemini is called over `HttpClient` behind `IAiService`. A second provider is a new class; the cost is keeping the request shapes by hand.
+- **Photos are prepared on the phone.** The browser shrinks them and cuts long screenshots into overlapping parts. The server checks the type by the first bytes, passes the photo on and stores nothing.
+- **An entry has an id made on the phone.** When an answer gets lost and the entry is sent again, the server finds the id and returns what is already saved.
+- **Sessions in the database, not signed tokens.** A device holds a random token, the database only its hash. Signing out, a new password or a removed account count from the next request, and there is no signing key to keep on a server whose disk is thrown away on every start. The token goes in a header, because phones block cookies between the two domains.
+- **Closed by default.** Every endpoint asks for a sign-in unless it says `[AllowAnonymous]`; a test walks through all of them.
+- **No e-mails.** The app sends none, so a forgotten password goes through the owner: a one-time link, valid for a day.
+- **The demo is another answer to the same interface.** The screens ask `Api` for everything; in the demo it lives in the memory of the page and a few rules stand in for the AI. Nothing is sent or kept, and a reload starts it over.
+- **AI is counted in the database.** A restart of the free server does not give a second portion.
 
-## Design decisions
+</details>
 
-**1. Function calling instead of free-text parsing**
-Extraction goes through Gemini's tool interface rather than asking for JSON in a prompt and parsing the reply. The tool schema is the contract, so the model returns typed arguments instead of prose that has to be regex'd or JSON-parsed with a fallback path for malformed output. The cost is coupling to a provider feature that not every model exposes the same way.
-
-**2. `IAiService` abstraction over a direct `HttpClient` call**
-Gemini is called directly over `HttpClient` with no SDK, behind an `IAiService` interface. No SDK means no dependency that lags the API and no vendor types leaking into the domain; the interface means a second provider is a new implementation, not a refactor. The cost is hand-maintaining the request/response shapes when the API changes.
-
-**3. Header-only image checks before decoding**
-`ImageService` reads image dimensions from the file header and rejects anything over `MaxPixels` / `MaxDimension` *before* the image is decoded. A small compressed file can expand to gigabytes of pixel data in memory; checking after decode is checking too late. Uploads that pass are re-encoded to WebP via SixLabors.ImageSharp.
-
-**4. Split rate limits for the AI endpoint**
-`POST /api/log` is limited to 10 requests per 60s per IP; the rest of `/api` gets 60/60s. `/api/log` costs a paid model call and image processing per request, so it needs a tighter budget than a read endpoint that hits Postgres. Both are fixed-window and partitioned by client IP.
-
-**5. `X-Api-Key` as an acknowledged stopgap, not security**
-When `Security:ApiKey` is set, `ApiKeyMiddleware` requires a matching header on every `/api` request. This raises the bar against casual scripted abuse while the app has no auth — but the key ships in the public frontend bundle, so anyone who opens devtools has it. It is not a substitute for per-user authentication, which is a planned later stage.
-
-## API endpoints
+<details>
+<summary><b>Endpoints</b></summary>
+<br />
 
 | Endpoint | Purpose |
-|---|---|
-| `GET /api/day?date=YYYY-MM-DD` | Summary for a single day |
-| `GET /api/day/list?count=7` | Summaries for the N most recent days (max 30) |
-| `POST /api/entry?date=YYYY-MM-DD` | Create an entry manually |
-| `POST /api/log?date=YYYY-MM-DD` | Form-data (`message`, `images[]`); runs AI extraction and creates the resulting entries |
+| :-- | :-- |
+| `GET /api/auth/options` | Whether new accounts are `closed`, by `invite` or `open` |
+| `POST /api/auth/register`, `sign-in`, `reset` | A new session: `{ token, account }`. The only other endpoints without a sign-in |
+| `GET /api/account` | Who is signed in |
+| `POST /api/account/password`, `sign-out`, `sign-out-everywhere`, `delete` | Changing the password and deleting ask for the current one |
+| `GET /api/people`, `POST /api/people/{id}/reset-code`, `DELETE /api/people/{id}` | Only for the owner |
+| `GET /api/day?date=YYYY-MM-DD` | One day with its entries |
+| `GET /api/day/list?count=30&before=YYYY-MM-DD` | The newest days that have entries (max 60); `before` reads further back |
+| `POST /api/entry` | Add 1–20 entries, all or none |
+| `PUT`, `DELETE /api/entry/{id}` | Change or delete an entry |
+| `GET`, `PUT /api/profile` | Daily goals and the body data for the calculator |
+| `POST /api/log` | Form-data (`message`, `images[]`, `now`): AI reading, returns drafts and saves nothing |
 
-Swagger UI is available at `/swagger` in development.
+Swagger UI is at `/swagger` in development.
 
-## Tech stack
+</details>
 
-| Component | Version |
-|---|---|
-| .NET / ASP.NET Core Web API | 8 |
-| Entity Framework Core | 8.0.29 |
-| Npgsql.EntityFrameworkCore.PostgreSQL | 8.0.11 |
-| SixLabors.ImageSharp | 3.1.12 |
-| Swashbuckle.AspNetCore (dev only) | 6.6.2 |
-| React | 19 |
-| TypeScript / Vite | Vite 8 |
-| React Router | 7 |
-| TanStack Query | 5 |
-| Tailwind CSS | 4 |
-| Radix UI (shadcn-style) | — |
-| Axios, oxlint | — |
+## 🚀 Getting started
 
-**Infrastructure:** backend as a Docker container on Render (free tier), PostgreSQL on Neon (free tier), frontend on Vercel.
+<details>
+<summary><b>1. Backend and database on this computer</b></summary>
+<br />
 
-## Setup
+Needs the .NET 10 SDK and Docker.
 
-### Backend
-
-Requires the .NET 8 SDK.
-
-**1. Configure secrets**
-
-```sh
+```bash
+docker compose up -d                 # PostgreSQL on localhost:5432
 cd backend/EzFit/EzFit
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "<postgres connection string>"
-dotnet user-secrets set "Gemini:ApiKey" "<gemini api key>"
-dotnet user-secrets set "Security:ApiKey" "<shared api key>"
+dotnet user-secrets set "Gemini:ApiKey" "<key>"           # only for reading with AI
+dotnet user-secrets set "Accounts:InviteCode" "<any>"     # to make an account
+dotnet run                           # http://localhost:5222, makes the tables by itself
 ```
 
-Never put these in `appsettings.json` or `appsettings.Development.json`.
-
-| Setting | Notes |
-|---|---|
-| `ConnectionStrings:DefaultConnection` | PostgreSQL connection string. See *Known limitations* — local dev currently points at the production database. |
-| `Gemini:ApiKey` | Required for `/api/log`. `/api/entry` and `/api/day` work without it. |
-| `Gemini:Model` | Optional, defaults to `gemini-3.5-flash`. |
-| `Security:ApiKey` | Optional. Unset locally, the check no-ops and logs a startup warning. |
-
-**2. Run**
-
-```sh
-dotnet run --launch-profile https
+```bash
+cd backend/EzFit
+dotnet test --solution EzFit.sln     # each group of tests makes and drops its own database
 ```
 
-Serves on `https://localhost:7059` and `http://localhost:5222`.
+In development the backend refuses any database that is not on this computer.
 
-**3. Non-secret configuration** (`appsettings.json`, overridable via env vars)
+</details>
 
-| Key | Default | Purpose |
-|---|---|---|
-| `Uploads:MaxFileSizeBytes` | 10 MB | Per-file cap, enforced in `LogController` |
-| `Uploads:MaxFileCount` | 5 | Max images per `/api/log` request |
-| `Uploads:MaxPixels` / `MaxDimension` | — | Header-only checks in `ImageService` |
-| `RateLimiting:Log:PermitLimit` / `WindowSeconds` | 10 / 60s | `POST /api/log` |
-| `RateLimiting:Api:PermitLimit` / `WindowSeconds` | 60 / 60s | Rest of `/api` |
-| `CurrentUser:Id` | 1 | Fixed user id read by `ICurrentUserProvider` until auth lands |
+<details>
+<summary><b>2. Frontend</b></summary>
+<br />
 
-### Frontend
+Needs Node.js 24.
 
-Requires Node.js.
-
-```sh
+```bash
 cd frontend
-npm install
-cp .env.example .env.local
-npm run dev
+npm ci
+npm run dev      # http://localhost:5173, talks to http://localhost:5222/api
+                 # http://localhost:5173/demo needs no backend
+npm test         # calculations, dates, numbers, export, demo
+npm run build    # type check and production build
+npm run screenshots   # the pictures above, from the demo
 ```
 
-Set `VITE_API_URL` to match the backend profile you're running (defaults to `https://localhost:7059/api`). If the browser rejects the self-signed dev certificate, open the Swagger URL once to accept it, or point at `http://localhost:5222/api`. If the backend has `Security:ApiKey` configured, set `VITE_API_KEY` to the same value.
+</details>
 
-## Known limitations
+<details>
+<summary><b>3. Production</b></summary>
+<br />
 
-**No authentication.** Planned for a later stage. The API is currently gated by rate limiting, upload limits, and an optional shared `X-Api-Key` header — none of which replace per-user auth. `CurrentUser:Id` is a fixed value everywhere.
+1. **Neon:** a project with PostgreSQL. Copy the connection string.
+2. **Render:** a Docker web service with root `backend/EzFit/EzFit` and the settings from the table below.
+3. **Vercel:** a project with root `frontend` and `VITE_API_URL=https://<backend>/api`.
+4. **Register first yourself.** The first account becomes the owner of the app and takes over everything logged before there were accounts. Only then send the invite link from *Account*.
 
-**Local dev shares the production database.** There is no separate local Postgres instance; running the backend locally reads and writes the same Neon database the deployment uses. A `docker-compose` Postgres for local development is the intended fix.
+A new version applies its database changes when it starts. Before a release that has some, make a branch of the database in Neon: that is the way back.
 
-**No automated tests.** The project has no test suite yet.
+If the owner forgets the password: set `Accounts__OwnerResetCode` in Render, open `/reset`, use the code and remove the setting.
 
-**Single AI provider.** Extraction goes through Gemini only. A Claude-based fallback is planned; the `IAiService` boundary exists so it doesn't require restructuring.
+</details>
 
-**Uploaded images are not durably stored.** Render's filesystem is ephemeral — files written to `App_Data/uploads` are lost on every redeploy and cold start, so `Entry.ImagePath` values can point at files that no longer exist. External object storage is a future step.
+### Settings of the backend
 
-**Free-tier cold starts.** The Render backend sleeps after 15 minutes idle; the first request after that is slow.
+In Render a colon in the name becomes `__` (`Accounts__InviteCode`). Secrets never go into `appsettings.json`.
+
+| Setting | Default | Purpose |
+| :-- | :-- | :-- |
+| `ConnectionStrings:DefaultConnection` | – | **Secret.** PostgreSQL |
+| `Gemini:ApiKey` | – | **Secret.** Without it only reading with AI does not work |
+| `Accounts:InviteCode` | empty | **Secret.** Whoever has it can make an account. Empty: nobody can |
+| `Accounts:OpenRegistration` | `false` | `true`: anybody can make an account without a code |
+| `Accounts:OwnerResetCode` | – | **Secret.** Only for the moment when the owner has forgotten the password |
+| `AiLimits:PerPersonPerDay` / `TotalPerDay` | 40 / 400 | Readings with AI |
+| `RateLimiting:SignIn` / `Log` / `Api` | 60 in 5 min / 10 / 120 a minute | Per address for signing in (and 10 tries in 15 min for one e-mail), per person for the rest |
+| `Uploads:MaxFiles` / `MaxFileBytes` / `MaxTotalBytes` | 20 / 3 MB / 14 MB | One request with photos |
+| `Cors:Origins` | the live site and localhost | Which sites may call the backend |
+| `Gemini:Model` | see `appsettings.json` | The model that reads |
+
+## 🔁 Workflow
+
+- **Git flow:** `feature/*` → `develop` → `main`, plus `hotfix/*` from `main` into both. `main` is the live app.
+- **Checks:** every pull request lints, tests and builds the frontend, and builds the backend and tests it against a real PostgreSQL ([`check.yml`](.github/workflows/check.yml)).
+- **Migrations:** changes of the database are files in `backend/EzFit/EzFit/Migrations/`. They only add in one release and remove in the next, so the version that is still running keeps working.
+
+## 📚 Documentation
+
+| File | For | What is in it |
+| :-- | :-- | :-- |
+| [README.md](README.md) | everyone | This page |
+| [CLAUDE.md](CLAUDE.md) | AI-assisted development | Rules, conventions and checks |
+
+## 📁 Project structure
+
+```
+backend/EzFit/
+  EzFit/               the API
+    Accounts/          sign-in, sessions, passwords, invites, people
+    Controllers/       one for each resource, no logic
+    Services/          entries, reading with AI, daily limit
+    Repositories/      database access for days, entries and goals
+    Entities/, Data/   tables and their configuration
+    Migrations/        the changes of the database
+  EzFit.Tests/         the whole API against a real PostgreSQL
+frontend/src/
+  api/                 everything from outside, behind one interface (`Api`)
+  pages/, components/  the screens and what they are made of
+  lib/                 calculations, with their tests
+  demo/                the made-up person and the rules that stand in for the AI
+docs/screenshots/      pictures of the demo
+docker-compose.yml     PostgreSQL for working on this computer
+.github/               checks and template for pull requests
+```
+
+## ⚠️ Known limits
+
+1. The free server sleeps after 15 minutes without visitors; the first request after that takes up to a minute.
+2. One AI provider. When its free quota is used up, adding by hand still works.
+3. No offline saving: without internet the app shows the last days and says why it cannot save.
+
+<br />
+
+<p align="center"><sub>Built with AI assistance (Claude Code). <a href="CLAUDE.md">CLAUDE.md</a> documents the conventions it follows.</sub></p>

@@ -1,11 +1,8 @@
+using EzFit.Accounts;
 using EzFit.DTOs.Responses;
-using EzFit.Services.Interfaces;
+using EzFit.Repositories.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using System;
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace EzFit.Controllers
 {
@@ -14,32 +11,26 @@ namespace EzFit.Controllers
     [EnableRateLimiting("api")]
     public class DayController : ControllerBase
     {
-        private readonly IDayService _dayService;
-        private readonly ICurrentUserProvider _currentUserProvider;
+        private const int MaxDays = 60;
 
-        public DayController(IDayService dayService, ICurrentUserProvider currentUserProvider)
+        private readonly IDayRepository _dayRepository;
+
+        public DayController(IDayRepository dayRepository)
         {
-            _dayService = dayService;
-            _currentUserProvider = currentUserProvider;
+            _dayRepository = dayRepository;
         }
 
         // GET api/day?date=2026-08-09
         [HttpGet]
-        public async Task<ActionResult<DaySummaryDto>> GetDaySummary([FromQuery] DateOnly date, CancellationToken cancellationToken)
-        {
-            var summary = await _dayService.GetDaySummaryAsync(_currentUserProvider.UserId, date, cancellationToken);
-            return Ok(summary);
-        }
+        public async Task<ActionResult<DayDto>> GetDay([FromQuery] DateOnly date, CancellationToken cancellationToken) =>
+            await _dayRepository.GetAsync(User.GetUserId(), date, cancellationToken);
 
-        // GET api/day/list?count=7
+        // GET api/day/list?count=30&before=2026-08-09
         [HttpGet("list")]
-        public async Task<ActionResult<List<DaySummaryDto>>> GetRecentDays([FromQuery] int count, CancellationToken cancellationToken)
-        {
-            if (count <= 0) count = 7;
-            if (count > 30) count = 30;
-
-            var summaries = await _dayService.GetRecentDaySummariesAsync(_currentUserProvider.UserId, count, cancellationToken);
-            return Ok(summaries);
-        }
+        public async Task<ActionResult<List<DayDto>>> GetRecentDays(
+            [FromQuery] DateOnly? before,
+            CancellationToken cancellationToken,
+            [FromQuery] int count = 30) =>
+            await _dayRepository.GetRecentAsync(User.GetUserId(), Math.Clamp(count, 1, MaxDays), before, cancellationToken);
     }
 }

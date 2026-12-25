@@ -1,25 +1,24 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using EzFit.Accounts;
 using EzFit.Data;
+using EzFit.Entities;
+using EzFit.Json;
 using EzFit.Middleware;
 using EzFit.Options;
 using EzFit.Repositories;
 using EzFit.Repositories.Interfaces;
 using EzFit.Services;
 using EzFit.Services.Interfaces;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Diagnostics;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Memory;
-using System;
-using System.Threading.RateLimiting;
+using Microsoft.Extensions.Options;
+using Npgsql;
 
 namespace EzFit
 {
@@ -29,159 +28,89 @@ namespace EzFit
         {
             var builder = WebApplication.CreateBuilder(args);
 
-            // Add services to the container.
-
-            builder.Services.AddControllers();
-            // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
+            builder.Services.AddControllers().AddJsonOptions(options =>
+            {
+                options.AllowInputFormatterExceptionMessages = false;
+                options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
+                options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
+                options.JsonSerializerOptions.Converters.Add(new ClockTimeConverter());
+            });
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen();
 
-            builder.Services.AddScoped<IUserRepository, UserRepository>();
             builder.Services.AddScoped<IDayRepository, DayRepository>();
             builder.Services.AddScoped<IEntryRepository, EntryRepository>();
+            builder.Services.AddScoped<IProfileRepository, ProfileRepository>();
 
-            builder.Services.AddScoped<IDayService, DayService>();
             builder.Services.AddScoped<IEntryService, EntryService>();
-            builder.Services.AddScoped<IImageService, ImageService>();
-            builder.Services.AddScoped<IFileStorageService, FileStorageService>();
             builder.Services.AddScoped<IAiService, GeminiAiService>();
-            builder.Services.AddScoped<ICurrentUserProvider, StaticCurrentUserProvider>();
+            builder.Services.AddScoped<AiQuota>();
 
             builder.Services.Configure<UploadsOptions>(builder.Configuration.GetSection(UploadsOptions.SectionName));
-            builder.Services.Configure<ImageStorageOptions>(builder.Configuration.GetSection(ImageStorageOptions.SectionName));
             builder.Services.Configure<RateLimitingOptions>(builder.Configuration.GetSection(RateLimitingOptions.SectionName));
-            builder.Services.Configure<SecurityOptions>(builder.Configuration.GetSection(SecurityOptions.SectionName));
-            builder.Services.Configure<CurrentUserOptions>(builder.Configuration.GetSection(CurrentUserOptions.SectionName));
+            builder.Services.Configure<AccountOptions>(builder.Configuration.GetSection(AccountOptions.SectionName));
+            builder.Services.Configure<AiLimitOptions>(builder.Configuration.GetSection(AiLimitOptions.SectionName));
             builder.Services.Configure<GeminiOptions>(builder.Configuration.GetSection(GeminiOptions.SectionName));
 
-            var uploadsOptions = builder.Configuration.GetSection(UploadsOptions.SectionName).Get<UploadsOptions>()
-                ?? new UploadsOptions();
-            var maxRequestBodyBytes = uploadsOptions.MaxFileSizeBytes * uploadsOptions.MaxFileCount;
+            // Kestrel and form limits come from the same Uploads settings the controller checks.
+            var uploadsOptions = builder.Configuration.GetSection(UploadsOptions.SectionName).Get<UploadsOptions>() ?? new UploadsOptions();
+            builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = uploadsOptions.MaxTotalBytes);
+            builder.Services.Configure<FormOptions>(options => options.MultipartBodyLengthLimit = uploadsOptions.MaxTotalBytes);
 
-            // A whole decoded frame is one contiguous allocation; cap it well above
-            // MaxPixels (raw RGBA32) so legitimate uploads still decode, but bound the
-            // worst case a malicious/corrupt file can force onto the 512 MB container.
-            // Floor keeps small configs usable; ceiling means a future config edit can't
-            // push this past what the container can survive alongside everything else.
-            //
-            // At MaxPixels = 50M (raised to comfortably clear a 4032x3024 phone photo),
-            // this computes to 50M * 4 * 2 = 400,000,000 bytes ~= 381 MB, so the clamp
-            // to the 256 MB ceiling binds again — the derivation is "live" in the sense
-            // that it reacts to MaxPixels, but above ~33.5M pixels it's dead weight: any
-            // MaxPixels from here up produces the same 256 MB result. Left as-is rather
-            // than raising the ceiling to match: 256 MB was already sized as the worst
-            // case this container can spend on ONE decode buffer alongside the .NET/
-            // ASP.NET Core runtime baseline (~100-150 MB), the Npgsql pool, and the WebP
-            // byte arrays LogController buffers for the Gemini call — raising it further
-            // erodes that margin for a case (uploads near 50M pixels) that's rare relative
-            // to the typical phone photo or tall screenshot this app actually receives.
-            const int BytesPerPixel = 4;
-            const int DecodeSafetyFactor = 2;
-            const int MinAllocationLimitMb = 64;
-            const int MaxAllocationLimitMb = 256;
-            var allocationLimitMb = (int)Math.Clamp(
-                uploadsOptions.MaxPixels * BytesPerPixel * DecodeSafetyFactor / (1024 * 1024),
-                MinAllocationLimitMb,
-                MaxAllocationLimitMb);
-
-            Configuration.Default.MemoryAllocator = MemoryAllocator.Create(new MemoryAllocatorOptions
+            // Npgsql 10 tries Kerberos encryption first. The container has no library for it and the
+            // connection to Neon uses TLS anyway, so without this every start logs an error.
+            var connection = new NpgsqlConnectionStringBuilder(builder.Configuration.GetConnectionString("DefaultConnection"))
             {
-                AllocationLimitMegabytes = allocationLimitMb
-            });
-
-            // Kestrel/form limits sized off the same Uploads config the controller and
-            // ImageService validate against, so there's one place to change them.
-            builder.WebHost.ConfigureKestrel(options =>
-            {
-                options.Limits.MaxRequestBodySize = maxRequestBodyBytes;
-            });
-
-            builder.Services.Configure<FormOptions>(options =>
-            {
-                options.MultipartBodyLengthLimit = maxRequestBodyBytes;
-            });
+                GssEncryptionMode = GssEncryptionMode.Disable
+            };
 
             builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(
-        builder.Configuration.GetConnectionString("DefaultConnection"),
-        npgsqlOptions => npgsqlOptions
-            .CommandTimeout(30)
-            .EnableRetryOnFailure(maxRetryCount: 3, maxRetryDelay: TimeSpan.FromSeconds(5), errorCodesToAdd: null)));
+                options.UseNpgsql(
+                    connection.ConnectionString,
+                    npgsqlOptions => npgsqlOptions
+                        .CommandTimeout(30)
+                        .EnableRetryOnFailure(maxRetryCount: 3, maxRetryDelay: TimeSpan.FromSeconds(5), errorCodesToAdd: null)));
 
-            builder.Services.AddHttpClient("Gemini", client =>
+            AddAccounts(builder);
+
+            builder.Services.AddHttpClient("Gemini", (services, client) =>
             {
-                client.BaseAddress = new Uri("https://generativelanguage.googleapis.com/");
+                client.BaseAddress = new Uri(services.GetRequiredService<IOptions<GeminiOptions>>().Value.BaseUrl);
+                client.Timeout = TimeSpan.FromSeconds(60);
             });
 
             builder.Services.AddCors(options =>
             {
                 options.AddPolicy("Frontend", policy =>
                 {
-                    policy.WithOrigins("http://localhost:5173", "https://ez-fit.vercel.app")
+                    policy.WithOrigins(builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? [])
                           .AllowAnyHeader()
-                          .AllowAnyMethod();
+                          .AllowAnyMethod()
+                          // Without this the browser asks for permission before every single call.
+                          .SetPreflightMaxAge(TimeSpan.FromHours(1));
                 });
             });
 
             builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
             builder.Services.AddProblemDetails();
 
-            var rateLimitingOptions = builder.Configuration.GetSection(RateLimitingOptions.SectionName).Get<RateLimitingOptions>()
-                ?? new RateLimitingOptions();
-
-            builder.Services.AddRateLimiter(options =>
-            {
-                options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-
-                options.OnRejected = async (context, cancellationToken) =>
-                {
-                    if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
-                    {
-                        context.HttpContext.Response.Headers.RetryAfter =
-                            ((int)retryAfter.TotalSeconds).ToString(System.Globalization.NumberFormatInfo.InvariantInfo);
-                    }
-
-                    context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-                    await context.HttpContext.Response.WriteAsync("Too many requests. Please try again later.", cancellationToken);
-                };
-
-                // Partitioned on the (forwarded-header-corrected) client IP — see UseForwardedHeaders below.
-                options.AddPolicy("log", httpContext => RateLimitPartition.GetFixedWindowLimiter(
-                    GetClientIp(httpContext),
-                    _ => new FixedWindowRateLimiterOptions
-                    {
-                        PermitLimit = rateLimitingOptions.Log.PermitLimit,
-                        Window = TimeSpan.FromSeconds(rateLimitingOptions.Log.WindowSeconds),
-                        QueueLimit = 0
-                    }));
-
-                options.AddPolicy("api", httpContext => RateLimitPartition.GetFixedWindowLimiter(
-                    GetClientIp(httpContext),
-                    _ => new FixedWindowRateLimiterOptions
-                    {
-                        PermitLimit = rateLimitingOptions.Api.PermitLimit,
-                        Window = TimeSpan.FromSeconds(rateLimitingOptions.Api.WindowSeconds),
-                        QueueLimit = 0
-                    }));
-            });
+            AddRateLimits(builder);
 
             var app = builder.Build();
 
-            if (string.IsNullOrEmpty(builder.Configuration[$"{SecurityOptions.SectionName}:ApiKey"]))
-            {
-                app.Logger.LogWarning(
-                    "Security:ApiKey is not configured — the /api endpoints are not protected by the shared API key gate.");
-            }
+            // Work in progress must not touch what people have logged.
+            if (app.Environment.IsDevelopment() && connection.Host is not ("localhost" or "127.0.0.1" or "::1"))
+                throw new InvalidOperationException(
+                    "In Development EzFit uses only a database on this computer. Run docker compose up -d, " +
+                    "then start with dotnet run: Properties/launchSettings.json points to it.");
 
-            // Checked against the raw config key, not the bound GeminiOptions.Model value —
-            // comparing the resolved value to GeminiOptions.FallbackModel would misfire if
-            // someone ever configures that exact string on purpose.
-            if (string.IsNullOrWhiteSpace(builder.Configuration[$"{GeminiOptions.SectionName}:Model"]))
-            {
-                app.Logger.LogWarning(
-                    "Gemini:Model is not configured — falling back to the hardcoded default '{FallbackModel}'.",
-                    GeminiOptions.FallbackModel);
-            }
+            if (!string.IsNullOrEmpty(builder.Configuration[$"{AccountOptions.SectionName}:{nameof(AccountOptions.OwnerResetCode)}"]))
+                app.Logger.LogWarning("Accounts:OwnerResetCode is set. Remove it after the owner has a new password.");
+
+            // A new version brings its own database changes. If they fail it does not start, and the
+            // host keeps the previous version running.
+            using (var scope = app.Services.CreateScope())
+                scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
 
             // Render terminates TLS and forwards plain HTTP; this must run before anything
             // that reads the scheme (HTTPS redirection) or the client IP (rate limiter).
@@ -189,13 +118,13 @@ namespace EzFit
             {
                 ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
             };
-            forwardedHeadersOptions.KnownNetworks.Clear();
+            forwardedHeadersOptions.KnownIPNetworks.Clear();
             forwardedHeadersOptions.KnownProxies.Clear();
             app.UseForwardedHeaders(forwardedHeadersOptions);
 
             app.UseExceptionHandler();
+            app.UseStatusCodePages();
 
-            // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())
             {
                 app.UseSwagger();
@@ -203,22 +132,70 @@ namespace EzFit
             }
 
             app.UseHttpsRedirection();
-
             app.UseCors("Frontend");
-
-            app.UseMiddleware<ApiKeyMiddleware>();
-
+            app.UseAuthentication();
             app.UseRateLimiter();
-
             app.UseAuthorization();
-
-
             app.MapControllers();
 
             app.Run();
         }
 
-        private static string GetClientIp(HttpContext httpContext) =>
-            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        private static void AddAccounts(WebApplicationBuilder builder)
+        {
+            builder.Services.AddScoped<AccountService>();
+            builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
+            builder.Services.Configure<PasswordHasherOptions>(options => options.IterationCount = 210_000);
+
+            builder.Services
+                .AddAuthentication(SessionAuthenticationHandler.SchemeName)
+                .AddScheme<AuthenticationSchemeOptions, SessionAuthenticationHandler>(SessionAuthenticationHandler.SchemeName, null);
+
+            // Closed by default: an endpoint is open to strangers only when it says so ([AllowAnonymous]).
+            builder.Services.AddAuthorizationBuilder()
+                .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+        }
+
+        private static void AddRateLimits(WebApplicationBuilder builder)
+        {
+            var limits = builder.Configuration.GetSection(RateLimitingOptions.SectionName).Get<RateLimitingOptions>() ?? new RateLimitingOptions();
+
+            builder.Services.AddRateLimiter(options =>
+            {
+                options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+                options.OnRejected = async (context, cancellationToken) =>
+                {
+                    if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+                        context.HttpContext.Response.Headers.RetryAfter = ((int)retryAfter.TotalSeconds).ToString();
+
+                    await Results.Problem("That was a lot at once. Wait a minute and try again.", statusCode: StatusCodes.Status429TooManyRequests)
+                        .ExecuteAsync(context.HttpContext);
+                };
+
+                options.AddPolicy("signIn", context => PerAddress(context, limits.SignIn));
+                options.AddPolicy("log", context => PerPerson(context, limits.Log));
+                options.AddPolicy("api", context => PerPerson(context, limits.Api));
+            });
+        }
+
+        // A family behind one address does not share one limit.
+        private static RateLimitPartition<string> PerPerson(HttpContext context, RateLimitPolicyOptions limit) =>
+            context.User.Identity is { IsAuthenticated: true }
+                ? Limit($"person {context.User.GetUserId()}", limit)
+                : PerAddress(context, limit);
+
+        // The address is the real one, see UseForwardedHeaders above.
+        private static RateLimitPartition<string> PerAddress(HttpContext context, RateLimitPolicyOptions limit) =>
+            Limit($"address {context.Connection.RemoteIpAddress}", limit);
+
+        private static RateLimitPartition<string> Limit(string who, RateLimitPolicyOptions limit) =>
+            RateLimitPartition.GetFixedWindowLimiter(
+                who,
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = limit.PermitLimit,
+                    Window = TimeSpan.FromSeconds(limit.WindowSeconds),
+                    QueueLimit = 0
+                });
     }
 }

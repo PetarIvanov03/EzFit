@@ -1,0 +1,17 @@
+# The database for working on this computer; backend/EzFit/EzFit/Properties/launchSettings.json points here.
+# docker compose up -d starts it, docker compose down -v throws it away together with the data.
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ezfit
+      POSTGRES_PASSWORD: ezfit
+      POSTGRES_DB: ezfit
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - data:/var/lib/postgresql/data
+
+volumes:
+  data:

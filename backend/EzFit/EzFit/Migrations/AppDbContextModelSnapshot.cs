@@ -17,7 +17,7 @@ namespace EzFit.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.29")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -53,6 +53,24 @@ namespace EzFit.Migrations
                     b.ToTable("ActivityData");
                 });
 
+            modelBuilder.Entity("EzFit.Entities.AiUsage", b =>
+                {
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Date", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AiUsage");
+                });
+
             modelBuilder.Entity("EzFit.Entities.Day", b =>
                 {
                     b.Property<int>("Id")
@@ -86,6 +104,9 @@ namespace EzFit.Migrations
                     b.Property<string>("AiRawResponse")
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("ClientId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Comment")
                         .HasColumnType("text");
 
@@ -104,6 +125,9 @@ namespace EzFit.Migrations
                     b.Property<string>("RawText")
                         .HasColumnType("text");
 
+                    b.Property<TimeOnly?>("Time")
+                        .HasColumnType("time without time zone");
+
                     b.Property<string>("Title")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
@@ -114,6 +138,9 @@ namespace EzFit.Migrations
                         .HasColumnType("character varying(20)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ClientId")
+                        .IsUnique();
 
                     b.HasIndex("DayId");
 
@@ -140,6 +167,41 @@ namespace EzFit.Migrations
                     b.HasKey("EntryId");
 
                     b.ToTable("NutritionData");
+                });
+
+            modelBuilder.Entity("EzFit.Entities.Session", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("LastUsedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<byte[]>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("bytea");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Sessions");
                 });
 
             modelBuilder.Entity("EzFit.Entities.SleepData", b =>
@@ -183,14 +245,31 @@ namespace EzFit.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
+                    b.Property<bool>("IsOwner")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<DateTime?>("RegisteredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ResetCodeExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<byte[]>("ResetCodeHash")
+                        .HasMaxLength(32)
+                        .HasColumnType("bytea");
 
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
                         .IsUnique();
+
+                    b.HasIndex("IsOwner")
+                        .IsUnique()
+                        .HasFilter("\"IsOwner\"");
 
                     b.ToTable("Users");
                 });
@@ -200,7 +279,7 @@ namespace EzFit.Migrations
                     b.Property<int>("UserId")
                         .HasColumnType("integer");
 
-                    b.Property<int>("Age")
+                    b.Property<int?>("Age")
                         .HasColumnType("integer");
 
                     b.Property<int>("CarbsTarget")
@@ -210,11 +289,10 @@ namespace EzFit.Migrations
                         .HasColumnType("integer");
 
                     b.Property<string>("Gender")
-                        .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
-                    b.Property<decimal>("HeightCm")
+                    b.Property<decimal?>("HeightCm")
                         .HasColumnType("decimal(5,2)");
 
                     b.Property<int>("KcalTarget")
@@ -223,7 +301,7 @@ namespace EzFit.Migrations
                     b.Property<int>("ProteinTarget")
                         .HasColumnType("integer");
 
-                    b.Property<decimal>("WeightKg")
+                    b.Property<decimal?>("WeightKg")
                         .HasColumnType("decimal(5,2)");
 
                     b.HasKey("UserId");
@@ -240,6 +318,17 @@ namespace EzFit.Migrations
                         .IsRequired();
 
                     b.Navigation("Entry");
+                });
+
+            modelBuilder.Entity("EzFit.Entities.AiUsage", b =>
+                {
+                    b.HasOne("EzFit.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("EzFit.Entities.Day", b =>
@@ -273,6 +362,17 @@ namespace EzFit.Migrations
                         .IsRequired();
 
                     b.Navigation("Entry");
+                });
+
+            modelBuilder.Entity("EzFit.Entities.Session", b =>
+                {
+                    b.HasOne("EzFit.Entities.User", "User")
+                        .WithMany("Sessions")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("EzFit.Entities.SleepData", b =>
@@ -316,6 +416,8 @@ namespace EzFit.Migrations
                     b.Navigation("Days");
 
                     b.Navigation("Profile");
+
+                    b.Navigation("Sessions");
                 });
 #pragma warning restore 612, 618
         }
