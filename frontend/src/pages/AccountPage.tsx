@@ -14,6 +14,7 @@ import { useToast } from "@/components/toast"
 import { usePageTitle } from "@/hooks/usePageTitle"
 import { readAllDays, toCsv } from "@/lib/csv"
 import { toIso } from "@/lib/date"
+import { reportUrl } from "@/lib/report"
 
 export function AccountPage() {
   usePageTitle("Account · EzFit")
@@ -39,6 +40,14 @@ export function AccountPage() {
           <DeleteAccount />
         </Fold>
       </Part>
+      <a
+        className="inline-flex min-h-12 items-center self-start font-semibold text-accent underline underline-offset-4"
+        href={reportUrl()}
+        target="_blank"
+        rel="noopener"
+      >
+        Report a problem
+      </a>
     </div>
   )
 }
