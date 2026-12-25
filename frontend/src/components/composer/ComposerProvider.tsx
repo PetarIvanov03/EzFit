@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react"
 import { useApi } from "@/api/context"
 import { useAddEntries } from "@/api/queries"
 import type { NewEntry } from "@/api/types"
-import { ComposerContext, type DraftItem, TEXT_KEY } from "@/components/composer/composer"
+import { ComposerContext, type DraftItem } from "@/components/composer/composer"
 import { DraftSheet } from "@/components/composer/DraftSheet"
 import { useToast } from "@/components/toast"
 import { useToday } from "@/hooks/useToday"
@@ -13,16 +13,24 @@ import { MAX_PHOTOS, preparePhotos } from "@/lib/image"
 
 const fileKey = (file: File) => `${file.name}:${file.size}:${file.lastModified}`
 
+interface ComposerProviderProps {
+  children: ReactNode
+  /** Where the browser keeps the text until it is sent. Without it the text goes with the page. */
+  textKey?: string
+  /** Sentences to try with one tap. */
+  examples?: string[]
+}
+
 /**
  * Lives above the pages: reading takes a while, and going to another screen in the meantime
  * loses neither the text nor the answer.
  */
-export function ComposerProvider({ children }: { children: ReactNode }) {
+export function ComposerProvider({ children, textKey, examples }: ComposerProviderProps) {
   const api = useApi()
   const today = useToday()
   const toast = useToast()
   const add = useAddEntries()
-  const [text, writeText] = useState(() => localStorage.getItem(TEXT_KEY) ?? "")
+  const [text, writeText] = useState(() => (textKey && localStorage.getItem(textKey)) ?? "")
   const [photos, setPhotos] = useState<File[]>([])
   const [isPreparing, setIsPreparing] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
@@ -30,7 +38,7 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
 
   const setText = (next: string) => {
     writeText(next)
-    localStorage.setItem(TEXT_KEY, next)
+    if (textKey) localStorage.setItem(textKey, next)
   }
 
   const read = useMutation({
@@ -122,6 +130,7 @@ export function ComposerProvider({ children }: { children: ReactNode }) {
         removePhoto: (file) => setPhotos(photos.filter((photo) => photo !== file)),
         step: isPreparing ? "preparing" : read.isPending ? "reading" : "writing",
         problem,
+        examples,
         send,
         addByHand,
       }}

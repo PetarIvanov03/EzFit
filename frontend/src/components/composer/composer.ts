@@ -1,9 +1,6 @@
 import { createContext, useContext } from "react"
 import type { EntryForm } from "@/lib/entryForm"
 
-/** Where the browser keeps a sentence that is not sent yet. */
-export const TEXT_KEY = "ezfit.text"
-
 export interface DraftItem {
   clientId: string
   form: EntryForm
@@ -23,6 +20,7 @@ export interface Composer {
   /** What is happening with the last thing that was sent. */
   step: "writing" | "preparing" | "reading"
   problem: string | null
+  examples?: string[]
   /** The day on the screen: what is written there belongs to it, unless the text names another day. */
   send: (day: string) => void
   addByHand: (day: string) => void

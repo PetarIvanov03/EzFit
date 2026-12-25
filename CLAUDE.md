@@ -51,6 +51,8 @@ GitHub runs the same on every pull request (`.github/workflows/check.yml`). Vite
   computer, and no `dotnet ef database update` against it: a release applies its migrations by itself.
 - **Migrations add first.** The old version runs until the new one is up, so a column is removed a release later.
 - **`Api` in `frontend/src/api/types.ts`** is everything the screens need from outside. Screens never call `fetch`.
+  A new method there is written twice: in `server.ts` and in `demo/api.ts`.
+- **The demo sends and keeps nothing:** no request, no `localStorage`. Pictures for the docs come only from it.
 - **Nothing of one person stays for the next** on the same phone: what is kept in `localStorage` is cleared with the
   sign-in (`App.tsx`).
 
