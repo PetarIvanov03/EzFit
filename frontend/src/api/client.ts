@@ -1,8 +1,6 @@
-const BASE_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:5222/api"
+import { session } from "@/api/session"
 
-// Not a secret — ships in the public bundle. Stopgap against casual scripted abuse
-// until real auth lands, not a substitute for it.
-const API_KEY = import.meta.env.VITE_API_KEY as string | undefined
+const BASE_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:5222/api"
 
 // The free server sleeps when nobody uses it and needs up to a minute to wake up.
 const TIMEOUT_MS = 90_000
@@ -19,7 +17,8 @@ export class ApiError extends Error {
 
 export async function request<T>(method: string, path: string, body?: object): Promise<T> {
   const headers = new Headers()
-  if (API_KEY) headers.set("X-Api-Key", API_KEY)
+  const token = session.getToken()
+  if (token) headers.set("Authorization", `Bearer ${token}`)
 
   const isForm = body instanceof FormData
   if (body && !isForm) headers.set("Content-Type", "application/json")
@@ -41,6 +40,8 @@ export async function request<T>(method: string, path: string, body?: object): P
     )
   }
 
+  // Too old, or signed out from another device. An answer to a sign-in that is already gone changes nothing.
+  if (response.status === 401 && token && token === session.getToken()) session.end("You were signed out. Sign in again.")
   if (!response.ok) throw new ApiError(await readProblem(response), response.status)
   return (response.status === 204 ? null : await response.json()) as T
 }
@@ -52,6 +53,7 @@ async function readProblem(response: Response): Promise<string> {
     errors?: Record<string, string[]>
   } | null
 
+  if (response.status === 401) return "You are signed out."
   if (response.status === 404) return "This is not there any more. It may have been deleted on another device."
 
   const wrongField = Object.values(problem?.errors ?? {})[0]?.[0]

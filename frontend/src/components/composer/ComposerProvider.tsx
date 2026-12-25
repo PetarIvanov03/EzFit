@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react"
 import { useApi } from "@/api/context"
 import { useAddEntries } from "@/api/queries"
 import type { NewEntry } from "@/api/types"
-import { ComposerContext, type DraftItem } from "@/components/composer/composer"
+import { ComposerContext, type DraftItem, TEXT_KEY } from "@/components/composer/composer"
 import { DraftSheet } from "@/components/composer/DraftSheet"
 import { useToast } from "@/components/toast"
 import { useToday } from "@/hooks/useToday"
@@ -11,7 +11,6 @@ import { clock } from "@/lib/date"
 import { toForm } from "@/lib/entryForm"
 import { MAX_PHOTOS, preparePhotos } from "@/lib/image"
 
-const TEXT_KEY = "ezfit.text"
 const fileKey = (file: File) => `${file.name}:${file.size}:${file.lastModified}`
 
 /**

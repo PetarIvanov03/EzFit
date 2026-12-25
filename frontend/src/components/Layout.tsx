@@ -1,21 +1,15 @@
-import { useIsFetching, useIsMutating } from "@tanstack/react-query"
-import { CalendarDays, Sun, Target } from "lucide-react"
+import { CalendarDays, CircleUser, Sun, Target } from "lucide-react"
 import { NavLink, Outlet, ScrollRestoration } from "react-router-dom"
-import { Notice } from "@/components/Notice"
-import { useSlow } from "@/hooks/useSlow"
+import { AsleepNotice } from "@/components/AsleepNotice"
 
 const places = [
   { to: "/", label: "Today", icon: Sun },
   { to: "/history", label: "History", icon: CalendarDays },
   { to: "/goals", label: "Goals", icon: Target },
+  { to: "/account", label: "Account", icon: CircleUser },
 ]
 
 export function Layout() {
-  // Reading with AI is slow by itself and says so on its button.
-  const saving = useIsMutating({ predicate: (mutation) => mutation.options.mutationKey?.[0] !== "read" })
-  const isWaiting = useIsFetching() + saving > 0
-  const isSlow = useSlow(isWaiting, 5000)
-
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="mx-auto hidden w-full max-w-5xl items-center justify-between px-6 pt-6 md:flex">
@@ -34,11 +28,9 @@ export function Layout() {
       </header>
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-6 md:pt-8 md:pb-12">
-        {isSlow && (
-          <div className="mb-4" role="status">
-            <Notice>The server was asleep and is waking up. It can take up to a minute.</Notice>
-          </div>
-        )}
+        <div className="mb-4 empty:hidden">
+          <AsleepNotice />
+        </div>
         <Outlet />
       </main>
 

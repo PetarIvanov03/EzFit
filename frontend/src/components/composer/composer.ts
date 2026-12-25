@@ -1,6 +1,9 @@
 import { createContext, useContext } from "react"
 import type { EntryForm } from "@/lib/entryForm"
 
+/** Where the browser keeps a sentence that is not sent yet. */
+export const TEXT_KEY = "ezfit.text"
+
 export interface DraftItem {
   clientId: string
   form: EntryForm
