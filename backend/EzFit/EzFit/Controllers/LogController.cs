@@ -1,9 +1,11 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
+using EzFit.Accounts;
 using EzFit.DTOs.Ai;
 using EzFit.DTOs.Responses;
 using EzFit.Exceptions;
 using EzFit.Options;
+using EzFit.Services;
 using EzFit.Services.Interfaces;
 using EzFit.Services.Mappers;
 using Microsoft.AspNetCore.Mvc;
@@ -21,11 +23,13 @@ namespace EzFit.Controllers
         private static readonly SemaphoreSlim AiSlots = new(4);
 
         private readonly IAiService _aiService;
+        private readonly AiQuota _quota;
         private readonly UploadsOptions _uploadsOptions;
 
-        public LogController(IAiService aiService, IOptions<UploadsOptions> uploadsOptions)
+        public LogController(IAiService aiService, AiQuota quota, IOptions<UploadsOptions> uploadsOptions)
         {
             _aiService = aiService;
+            _quota = quota;
             _uploadsOptions = uploadsOptions.Value;
         }
 
@@ -50,7 +54,10 @@ namespace EzFit.Controllers
             try
             {
                 var localNow = ReadLocalNow(now);
-                var extracted = await _aiService.ExtractAsync(message, await ReadImagesAsync(images, cancellationToken), localNow, cancellationToken);
+                var photos = await ReadImagesAsync(images, cancellationToken);
+
+                await _quota.UseOneAsync(User.GetUserId(), cancellationToken);
+                var extracted = await _aiService.ExtractAsync(message, photos, localNow, cancellationToken);
 
                 return new LogResultDto
                 {

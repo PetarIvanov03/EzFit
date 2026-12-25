@@ -31,6 +31,7 @@ namespace EzFit.Middleware
             var (statusCode, detail) = exception switch
             {
                 BadInputException => (StatusCodes.Status400BadRequest, exception.Message),
+                TooManyAttemptsException => (StatusCodes.Status429TooManyRequests, exception.Message),
                 GeminiRateLimitException => (StatusCodes.Status429TooManyRequests, exception.Message),
                 AiServiceException => (StatusCodes.Status502BadGateway, "The AI did not answer. Try again in a minute, or add the entry by hand."),
                 BadHttpRequestException tooBig when tooBig.StatusCode == StatusCodes.Status413PayloadTooLarge
