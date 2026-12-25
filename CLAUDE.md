@@ -35,6 +35,8 @@ Planning documents are kept outside this repo. If they are available in the sess
 - Open PRs only into `develop`, and only after the user has tested the work. The user reviews and merges.
 - Merges into `main` use merge commits (no squash), so `main` and `develop` stay comparable.
 - Never force-push and never use `--no-verify` (deny rules in `.claude/settings.json`).
+- The number of a version (`2026.12.1`) is given by `.github/version.mjs` after a merge into `main`, with a tag and a release.
+  Nobody types it, and that file is a copy, the same in all the apps: it is not changed here.
 
 ## Ask first (always)
 
