@@ -135,6 +135,11 @@ npm run dev
 
 Set `VITE_API_URL` to match the backend profile you're running (defaults to `https://localhost:7059/api`). If the browser rejects the self-signed dev certificate, open the Swagger URL once to accept it, or point at `http://localhost:5222/api`. If the backend has `Security:ApiKey` configured, set `VITE_API_KEY` to the same value.
 
+## Workflow
+
+- **Git flow:** `feature/*` → `develop` → `main`, plus `hotfix/*` from `main` into both. `main` is the live app.
+- **Checks:** every pull request lints and builds the frontend and builds the backend ([`check.yml`](.github/workflows/check.yml)).
+
 ## Known limitations
 
 **No authentication.** Planned for a later stage. The API is currently gated by rate limiting, upload limits, and an optional shared `X-Api-Key` header — none of which replace per-user auth. `CurrentUser:Id` is a fixed value everywhere.
