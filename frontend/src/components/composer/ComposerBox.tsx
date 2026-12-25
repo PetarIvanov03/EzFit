@@ -8,7 +8,7 @@ import { Notice } from "@/components/Notice"
 const hasKeyboard = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches
 
 export function ComposerBox({ day }: { day: string }) {
-  const { text, setText, photos, addPhotos, removePhoto, step, problem, send, addByHand } = useComposer()
+  const { text, setText, photos, addPhotos, removePhoto, step, problem, examples, send, addByHand } = useComposer()
   const fileInput = useRef<HTMLInputElement>(null)
   const isBusy = step !== "writing"
 
@@ -36,6 +36,18 @@ export function ComposerBox({ day }: { day: string }) {
           className="field-sizing-content max-h-40 min-h-16 w-full resize-none rounded-2xl bg-transparent px-2 py-1 text-base placeholder:text-ink-3"
         />
       </label>
+
+      {examples && text === "" && photos.length === 0 && (
+        <ul aria-label="Try one of these" className="flex flex-wrap gap-x-2 px-1">
+          {examples.map((example) => (
+            <li key={example}>
+              <button type="button" className="group flex min-h-11 items-center text-left" onClick={() => setText(example)}>
+                <span className="rounded-xl bg-accent-soft px-3 py-1.5 text-sm font-semibold text-accent group-active:opacity-70">{example}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {photos.length > 0 && (
         <ul className="flex gap-2 overflow-x-auto p-1">

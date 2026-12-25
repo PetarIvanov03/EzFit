@@ -14,7 +14,24 @@ ASP.NET Core &nbsp;·&nbsp; PostgreSQL &nbsp;·&nbsp; React &nbsp;·&nbsp; Gemin
 <br />
 
 > [!NOTE]
-> **Live at https://ez-fit.vercel.app.** A new account needs an invite code from the person who runs the app.
+> **Try the demo** (made-up data, no account): **https://ez-fit.vercel.app/demo**. The real app on the same site needs an invite from the person who runs it.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/today-dark.png" />
+    <img src="docs/screenshots/today-light.png" width="250" alt="Today: 905 kcal left, protein, carbs and fat, and one field for a sentence or a photo" />
+  </picture>
+  &nbsp;&nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/check-dark.png" />
+    <img src="docs/screenshots/check-light.png" width="250" alt="Check and save: the run and the sleep that were read from one sentence" />
+  </picture>
+  &nbsp;&nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/history-dark.png" />
+    <img src="docs/screenshots/history-light.png" width="250" alt="History: the last two weeks as bars and every day with its calories" />
+  </picture>
+</p>
 
 ## ✨ Highlights
 
@@ -25,6 +42,7 @@ ASP.NET Core &nbsp;·&nbsp; PostgreSQL &nbsp;·&nbsp; React &nbsp;·&nbsp; Gemin
 - 🔁 **Usual meals in one tap,** taken from what you log most.
 - ✋ **By hand too,** without any AI. A comma and a dot both work.
 - 📅 **History and goals:** weeks with averages, and a calculator that suggests goals.
+- 🎮 **Demo** at `/demo`: the same screens on made-up data, with no account, no server and no AI.
 
 **Built to be trusted**
 - 👀 **AI only drafts.** Nothing is saved before you have seen it, and what the AI is not sure about is marked.
@@ -52,6 +70,7 @@ flowchart LR
   A -->|own rows only| P[(PostgreSQL)]
   A -->|text and photos| G[Gemini]
   G -.->|drafts to check| B
+  D[Demo<br/>in memory] -.->|no network| B
 ```
 
 Totals, averages and what is left are calculated on the phone from the entries, so they always agree with the list under them.
@@ -68,6 +87,7 @@ Totals, averages and what is left are calculated on the phone from the entries, 
 - **Sessions in the database, not signed tokens.** A device holds a random token, the database only its hash. Signing out, a new password or a removed account count from the next request, and there is no signing key to keep on a server whose disk is thrown away on every start. The token goes in a header, because phones block cookies between the two domains.
 - **Closed by default.** Every endpoint asks for a sign-in unless it says `[AllowAnonymous]`; a test walks through all of them.
 - **No e-mails.** The app sends none, so a forgotten password goes through the owner: a one-time link, valid for a day.
+- **The demo is another answer to the same interface.** The screens ask `Api` for everything; in the demo it lives in the memory of the page and a few rules stand in for the AI. Nothing is sent or kept, and a reload starts it over.
 - **AI is counted in the database.** A restart of the free server does not give a second portion.
 
 </details>
@@ -129,9 +149,12 @@ Needs Node.js 24.
 cd frontend
 npm ci
 npm run dev      # http://localhost:5173, talks to http://localhost:5222/api
-npm test         # calculations, dates, numbers, export
+                 # http://localhost:5173/demo needs no backend
+npm test         # calculations, dates, numbers, export, demo
 npm run build    # type check and production build
 ```
+
+The pictures above are made from the demo: [`scripts/screenshots.mjs`](frontend/scripts/screenshots.mjs) says how.
 
 </details>
 
@@ -196,6 +219,8 @@ frontend/src/
   api/                 everything from outside, behind one interface (`Api`)
   pages/, components/  the screens and what they are made of
   lib/                 calculations, with their tests
+  demo/                the made-up person and the rules that stand in for the AI
+docs/screenshots/      pictures of the demo
 docker-compose.yml     PostgreSQL for working on this computer
 ```
 

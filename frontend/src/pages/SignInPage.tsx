@@ -26,10 +26,14 @@ export function SignInPage() {
         <PasswordField label="Password" value={password} onChange={setPassword} />
       </AccountForm>
 
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-3">
         <Link to="/register" className={buttonClass("plain")}>
           Make an account
         </Link>
+        {/* Another app on the same site, so a plain link that loads it. */}
+        <a href="/demo" className={buttonClass("plain")}>
+          Look around in the demo
+        </a>
         <Link to="/reset" className={buttonClass("quiet")}>
           I forgot my password
         </Link>

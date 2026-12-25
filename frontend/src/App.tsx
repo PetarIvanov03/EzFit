@@ -1,12 +1,11 @@
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister"
 import { QueryClient, type InfiniteData, type Query } from "@tanstack/react-query"
 import { PersistQueryClientProvider, type PersistedClient } from "@tanstack/react-query-persist-client"
-import { createBrowserRouter, Navigate, RouterProvider } from "react-router-dom"
+import { createBrowserRouter, Navigate, RouterProvider, type RouteObject } from "react-router-dom"
 import { ApiError } from "@/api/client"
 import { session, useSession } from "@/api/session"
 import type { Day } from "@/api/types"
 import { Welcome } from "@/components/account/Welcome"
-import { TEXT_KEY } from "@/components/composer/composer"
 import { ComposerProvider } from "@/components/composer/ComposerProvider"
 import { Layout } from "@/components/Layout"
 import { ToastProvider } from "@/components/Toasts"
@@ -58,6 +57,9 @@ function firstPageOnly(client: PersistedClient): PersistedClient {
   return client
 }
 
+// A sentence that is not sent yet.
+const TEXT_KEY = "ezfit.text"
+
 // What one person logged or started to write must not wait there for the next one on the same phone.
 session.subscribe(() => {
   queryClient.clear()
@@ -70,14 +72,14 @@ function SignedIn() {
 
   return (
     <ToastProvider>
-      <ComposerProvider>
+      <ComposerProvider textKey={TEXT_KEY}>
         <Layout />
       </ComposerProvider>
     </ToastProvider>
   )
 }
 
-const router = createBrowserRouter([
+const routes = [
   {
     element: <Welcome />,
     children: [
@@ -100,7 +102,10 @@ const router = createBrowserRouter([
       { path: "*", element: <NotFoundPage /> },
     ],
   },
-])
+] satisfies RouteObject[]
+
+// Made when the app is shown: on /demo this file is loaded too, and there the address belongs to the demo.
+let router: ReturnType<typeof createBrowserRouter> | undefined
 
 const persistOptions = {
   persister,
@@ -112,6 +117,8 @@ const persistOptions = {
 }
 
 export default function App() {
+  router ??= createBrowserRouter(routes)
+
   return (
     <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
       <RouterProvider router={router} />

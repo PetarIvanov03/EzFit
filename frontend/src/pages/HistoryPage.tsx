@@ -76,7 +76,10 @@ function DayRow({ day, today }: { day: Day; today: string }) {
     sums.protein > 0 && `${whole(sums.protein)} g protein`,
     sums.sleepMin !== null && `${duration(sums.sleepMin)} sleep`,
     sums.workouts > 0 && plural(sums.workouts, "workout"),
-  ].filter(Boolean)
+  ]
+    .filter((detail) => detail !== false)
+    // A line can break between the parts, not inside "1 workout".
+    .map((detail) => detail.replaceAll(" ", "\u00a0"))
 
   return (
     <li>
