@@ -8,8 +8,8 @@
 
 ## Checked
 
-- [ ] `npm run lint` and `npm run build` in `frontend/`
-- [ ] `dotnet build backend/EzFit/EzFit.sln`
+- [ ] `npm run lint`, `npm test` and `npm run build` in `frontend/`
+- [ ] `dotnet test --solution EzFit.sln` in `backend/EzFit/`
 - [ ] 360, 390 px and a desktop width, if something on the screen changed
 - [ ] `README.md`, if it describes what changed
 

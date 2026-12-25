@@ -1,6 +1,6 @@
 # EzFit
 
-Personal fitness tracker: meals, workouts and sleep from free text or a screenshot.
+Fitness tracker for a few invited people: meals, workouts and sleep from free text or a photo.
 `README.md` has the architecture, the design decisions, the settings and the known limitations. Read it first.
 
 Planning documents are kept outside this repo. If they are available in the session, follow them; never copy personal data here.
@@ -35,15 +35,24 @@ Before editing, check `git status`: leave the user's own uncommitted work alone.
 
 ```sh
 cd frontend && npm ci && npm run lint && npm test && npm run build
-dotnet build backend/EzFit/EzFit.sln
+docker compose up -d && cd backend/EzFit && dotnet test --solution EzFit.sln
 ```
 
-GitHub runs the same on every pull request (`.github/workflows/check.yml`). Vitest covers the calculations
-in `frontend/src/lib`; the backend has no tests yet.
+GitHub runs the same on every pull request (`.github/workflows/check.yml`). Vitest covers the calculations in
+`frontend/src/lib`, the backend tests go through the real API with a real PostgreSQL.
 
-> [!IMPORTANT]
-> The backend run locally uses the database of the live app (README, "Known limitations"). Don't start it, and don't run
-> `dotnet ef database update`, without asking.
+## Rules that are easy to break
+
+- **Whose row is it?** Every query for days, entries and goals has the person's id in it (`User.GetUserId()`). Somebody
+  else's row answers 404, exactly like one that does not exist. A new endpoint gets a test with two people.
+- **Closed by default.** An endpoint without a sign-in needs `[AllowAnonymous]` and a very good reason.
+- **AI never saves.** It returns drafts; its answer is checked like any other input.
+- **Never the live database.** Only the one from `docker-compose.yml`. No connection string of the live one on this
+  computer, and no `dotnet ef database update` against it: a release applies its migrations by itself.
+- **Migrations add first.** The old version runs until the new one is up, so a column is removed a release later.
+- **`Api` in `frontend/src/api/types.ts`** is everything the screens need from outside. Screens never call `fetch`.
+- **Nothing of one person stays for the next** on the same phone: what is kept in `localStorage` is cleared with the
+  sign-in (`App.tsx`).
 
 ## Working with the user
 

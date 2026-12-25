@@ -53,6 +53,24 @@ namespace EzFit.Migrations
                     b.ToTable("ActivityData");
                 });
 
+            modelBuilder.Entity("EzFit.Entities.AiUsage", b =>
+                {
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Date", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AiUsage");
+                });
+
             modelBuilder.Entity("EzFit.Entities.Day", b =>
                 {
                     b.Property<int>("Id")
@@ -151,6 +169,41 @@ namespace EzFit.Migrations
                     b.ToTable("NutritionData");
                 });
 
+            modelBuilder.Entity("EzFit.Entities.Session", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("LastUsedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<byte[]>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("bytea");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Sessions");
+                });
+
             modelBuilder.Entity("EzFit.Entities.SleepData", b =>
                 {
                     b.Property<int>("EntryId")
@@ -192,14 +245,31 @@ namespace EzFit.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
+                    b.Property<bool>("IsOwner")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<DateTime?>("RegisteredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ResetCodeExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<byte[]>("ResetCodeHash")
+                        .HasMaxLength(32)
+                        .HasColumnType("bytea");
 
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
                         .IsUnique();
+
+                    b.HasIndex("IsOwner")
+                        .IsUnique()
+                        .HasFilter("\"IsOwner\"");
 
                     b.ToTable("Users");
                 });
@@ -250,6 +320,17 @@ namespace EzFit.Migrations
                     b.Navigation("Entry");
                 });
 
+            modelBuilder.Entity("EzFit.Entities.AiUsage", b =>
+                {
+                    b.HasOne("EzFit.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("EzFit.Entities.Day", b =>
                 {
                     b.HasOne("EzFit.Entities.User", "User")
@@ -281,6 +362,17 @@ namespace EzFit.Migrations
                         .IsRequired();
 
                     b.Navigation("Entry");
+                });
+
+            modelBuilder.Entity("EzFit.Entities.Session", b =>
+                {
+                    b.HasOne("EzFit.Entities.User", "User")
+                        .WithMany("Sessions")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("EzFit.Entities.SleepData", b =>
@@ -324,6 +416,8 @@ namespace EzFit.Migrations
                     b.Navigation("Days");
 
                     b.Navigation("Profile");
+
+                    b.Navigation("Sessions");
                 });
 #pragma warning restore 612, 618
         }
