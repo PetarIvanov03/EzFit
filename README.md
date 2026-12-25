@@ -206,6 +206,7 @@ In Render a colon in the name becomes `__` (`Accounts__InviteCode`). Secrets nev
 
 - **Git flow:** `feature/*` → `develop` → `main`, plus `hotfix/*` from `main` into both. `main` is the live app.
 - **Checks:** every pull request lints, tests and builds the frontend, and builds the backend and tests it against a real PostgreSQL ([`check.yml`](.github/workflows/check.yml)).
+- **Versions:** each merge into `main` gets a number by itself, `2026.12.1`, with a page under [Releases](https://github.com/PetarIvanov03/EzFit/releases).
 - **Migrations:** changes of the database are files in `backend/EzFit/EzFit/Migrations/`. They only add in one release and remove in the next, so the version that is still running keeps working.
 
 ## 📚 Documentation
