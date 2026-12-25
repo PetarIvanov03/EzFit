@@ -16,6 +16,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Npgsql;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Memory;
 using System;
@@ -101,12 +102,19 @@ namespace EzFit
                 options.MultipartBodyLengthLimit = maxRequestBodyBytes;
             });
 
+            // Npgsql 10 tries Kerberos encryption first. The container has no library for it and the
+            // connection to Neon uses TLS anyway, so without this every start logs an error.
+            var connectionString = new NpgsqlConnectionStringBuilder(builder.Configuration.GetConnectionString("DefaultConnection"))
+            {
+                GssEncryptionMode = GssEncryptionMode.Disable
+            }.ConnectionString;
+
             builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(
-        builder.Configuration.GetConnectionString("DefaultConnection"),
-        npgsqlOptions => npgsqlOptions
-            .CommandTimeout(30)
-            .EnableRetryOnFailure(maxRetryCount: 3, maxRetryDelay: TimeSpan.FromSeconds(5), errorCodesToAdd: null)));
+                options.UseNpgsql(
+                    connectionString,
+                    npgsqlOptions => npgsqlOptions
+                        .CommandTimeout(30)
+                        .EnableRetryOnFailure(maxRetryCount: 3, maxRetryDelay: TimeSpan.FromSeconds(5), errorCodesToAdd: null)));
 
             builder.Services.AddHttpClient("Gemini", client =>
             {
@@ -189,7 +197,7 @@ namespace EzFit
             {
                 ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
             };
-            forwardedHeadersOptions.KnownNetworks.Clear();
+            forwardedHeadersOptions.KnownIPNetworks.Clear();
             forwardedHeadersOptions.KnownProxies.Clear();
             app.UseForwardedHeaders(forwardedHeadersOptions);
 
