@@ -1,16 +1,18 @@
-﻿using EzFit.Entities;
+using EzFit.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace EzFit.Data.Configurations;
-
-public class UserProfileConfiguration : IEntityTypeConfiguration<UserProfile>
+namespace EzFit.Data.Configurations
 {
-    public void Configure(EntityTypeBuilder<UserProfile> builder)
+    public class UserProfileConfiguration : IEntityTypeConfiguration<UserProfile>
     {
-        builder.HasKey(p => p.UserId);
-        builder.Property(p => p.WeightKg).HasColumnType("decimal(5,2)");
-        builder.Property(p => p.HeightCm).HasColumnType("decimal(5,2)");
-        builder.Property(p => p.Gender).IsRequired().HasMaxLength(20);
+        public void Configure(EntityTypeBuilder<UserProfile> builder)
+        {
+            builder.HasKey(p => p.UserId);
+
+            builder.Property(p => p.WeightKg).HasColumnType("decimal(5,2)");
+            builder.Property(p => p.HeightCm).HasColumnType("decimal(5,2)");
+            builder.Property(p => p.Gender).HasMaxLength(20);
+        }
     }
 }

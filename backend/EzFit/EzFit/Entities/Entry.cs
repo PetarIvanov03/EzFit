@@ -1,21 +1,23 @@
-﻿using System;
-
 namespace EzFit.Entities
 {
     public class Entry
     {
         public int Id { get; set; }
+
         public int DayId { get; set; }
         public Day Day { get; set; } = null!;
 
+        // Made on the phone, so that sending the same entry twice saves it once.
+        // Null for entries from the first version.
+        public Guid? ClientId { get; set; }
+
         public EntryType Type { get; set; }
         public string? Title { get; set; }
-        public string? RawText { get; set; }
-        public string? ImagePath { get; set; }
-        public string? AiRawResponse { get; set; }
-        public string? Comment { get; set; }
+
+        // What the person's own clock showed; the date is the day's. There are no time zones
+        // here on purpose: lunch at 13:00 stays at 13:00 wherever it is read.
+        public TimeOnly? Time { get; set; }
         public DateTime CreatedAt { get; set; }
-        public DateTime? OccurredAt { get; set; }
 
         // 1:1 extensions — only one of them is populated, based on Type
         public NutritionData? NutritionData { get; set; }

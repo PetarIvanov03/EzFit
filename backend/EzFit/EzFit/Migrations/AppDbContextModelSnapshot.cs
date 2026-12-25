@@ -17,7 +17,7 @@ namespace EzFit.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.29")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -86,6 +86,9 @@ namespace EzFit.Migrations
                     b.Property<string>("AiRawResponse")
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("ClientId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Comment")
                         .HasColumnType("text");
 
@@ -104,6 +107,9 @@ namespace EzFit.Migrations
                     b.Property<string>("RawText")
                         .HasColumnType("text");
 
+                    b.Property<TimeOnly?>("Time")
+                        .HasColumnType("time without time zone");
+
                     b.Property<string>("Title")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
@@ -114,6 +120,9 @@ namespace EzFit.Migrations
                         .HasColumnType("character varying(20)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ClientId")
+                        .IsUnique();
 
                     b.HasIndex("DayId");
 
@@ -200,7 +209,7 @@ namespace EzFit.Migrations
                     b.Property<int>("UserId")
                         .HasColumnType("integer");
 
-                    b.Property<int>("Age")
+                    b.Property<int?>("Age")
                         .HasColumnType("integer");
 
                     b.Property<int>("CarbsTarget")
@@ -210,11 +219,10 @@ namespace EzFit.Migrations
                         .HasColumnType("integer");
 
                     b.Property<string>("Gender")
-                        .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
-                    b.Property<decimal>("HeightCm")
+                    b.Property<decimal?>("HeightCm")
                         .HasColumnType("decimal(5,2)");
 
                     b.Property<int>("KcalTarget")
@@ -223,7 +231,7 @@ namespace EzFit.Migrations
                     b.Property<int>("ProteinTarget")
                         .HasColumnType("integer");
 
-                    b.Property<decimal>("WeightKg")
+                    b.Property<decimal?>("WeightKg")
                         .HasColumnType("decimal(5,2)");
 
                     b.HasKey("UserId");

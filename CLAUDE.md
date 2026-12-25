@@ -34,11 +34,12 @@ Before editing, check `git status`: leave the user's own uncommitted work alone.
 ## Checks
 
 ```sh
-cd frontend && npm ci && npm run lint && npm run build
+cd frontend && npm ci && npm run lint && npm test && npm run build
 dotnet build backend/EzFit/EzFit.sln
 ```
 
-GitHub runs the same on every pull request (`.github/workflows/check.yml`). There are no automated tests yet.
+GitHub runs the same on every pull request (`.github/workflows/check.yml`). Vitest covers the calculations
+in `frontend/src/lib`; the backend has no tests yet.
 
 > [!IMPORTANT]
 > The backend run locally uses the database of the live app (README, "Known limitations"). Don't start it, and don't run

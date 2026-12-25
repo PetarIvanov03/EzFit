@@ -1,12 +1,10 @@
 using EzFit.DTOs.Ai;
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace EzFit.Services.Interfaces
 {
     public interface IAiService
     {
-        Task<AiExtractionResponse> ExtractAsync(string? message, List<byte[]> images, CancellationToken cancellationToken = default);
+        // localNow is the clock on the person's phone: "an hour ago" and "yesterday" are counted from it.
+        Task<List<AiExtractionResult>> ExtractAsync(string? message, IReadOnlyList<AiImage> images, DateTime localNow, CancellationToken cancellationToken = default);
     }
 }
