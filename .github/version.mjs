@@ -4,7 +4,7 @@
 //   node .github/version.mjs next               the number for this commit, as the output `version`
 //   node .github/version.mjs release [number]   the tag and the release, after the app is live
 //
-// Nothing is written into a branch, so main and develop stay the same.
+// No commit is made. After a release `develop` is moved forward to `main`, so that it is not shown as one commit behind.
 import { appendFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
@@ -47,12 +47,22 @@ export function notes({ repo, version, before, messages }) {
     `[All changes](https://github.com/${repo}/compare/${before}...v${version})`].join('\n')
 }
 
+/** Only forward, never forced: when develop already has newer work, GitHub refuses and it stays as it is. */
+export async function levelDevelop(call, sha) {
+  try {
+    await call('git/refs/heads/develop', { sha, force: false }, 'PATCH')
+    return 'develop is level with main.'
+  } catch (error) {
+    return `develop stays as it is: ${error.message}`
+  }
+}
+
 class Refused extends Error { constructor(status, text) { super(`GitHub answered ${status}: ${text.slice(0, 300)}`); this.status = status } }
 
 function client({ GITHUB_API_URL = 'https://api.github.com', GITHUB_REPOSITORY, GITHUB_TOKEN }) {
-  const call = async (path, body) => {
+  const call = async (path, body, method = body ? 'POST' : 'GET') => {
     const response = await fetch(`${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/${path}`, {
-      method: body ? 'POST' : 'GET',
+      method,
       headers: { authorization: `Bearer ${GITHUB_TOKEN}`, accept: 'application/vnd.github+json', 'content-type': 'application/json' },
       ...(body && { body: JSON.stringify(body) }),
     })
@@ -96,13 +106,17 @@ export async function run([command, given], env = process.env) {
     if (!there) await call('git/refs', { ref: `refs/tags/${tag}`, sha })
     await call('releases', { tag_name: tag, target_commitish: sha, name: version, body })
   } catch (error) {
-    if (error.status === 422 && error.message.includes('already_exists')) return version // made by an earlier run
+    if (error.status === 422 && error.message.includes('already_exists')) { // made by an earlier run
+      console.log(await levelDevelop(call, sha))
+      return version
+    }
     if ([403, 404].includes(error.status)) {
       throw new Error(`${error.message}\nThe app is live, only the number is missing. GitHub refuses it when the files in .github/workflows differ ` +
         'between main and the default branch. Make them the same, then: Actions > this run > Re-run failed jobs.')
     }
     throw error
   }
+  console.log(await levelDevelop(call, sha))
   if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, `## ${version}\n\n${body}\n`)
   return version
 }
