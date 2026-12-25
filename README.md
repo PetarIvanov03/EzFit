@@ -1,11 +1,15 @@
 <div align="center">
 
+<img src="frontend/public/icon-192.png" width="88" alt="" />
+
 # EzFit
 
 **How much can I still eat today? One number answers.**<br />
 Write a sentence or add a photo: a meal, a workout, a night's sleep. AI fills in the numbers, you check them and save.
 
-![Live](https://img.shields.io/badge/live-ez--fit.vercel.app-964410?style=for-the-badge)
+[![Try the demo](https://img.shields.io/badge/▶_try_the_demo-964410?style=for-the-badge)](https://ez-fit.vercel.app/demo)
+&nbsp;
+[![Checks](https://github.com/PetarIvanov03/EzFit/actions/workflows/check.yml/badge.svg?branch=develop)](https://github.com/PetarIvanov03/EzFit/actions/workflows/check.yml)
 
 ASP.NET Core &nbsp;·&nbsp; PostgreSQL &nbsp;·&nbsp; React &nbsp;·&nbsp; Gemini &nbsp;·&nbsp; Render &nbsp;·&nbsp; Vercel
 
@@ -32,6 +36,15 @@ ASP.NET Core &nbsp;·&nbsp; PostgreSQL &nbsp;·&nbsp; React &nbsp;·&nbsp; Gemin
     <img src="docs/screenshots/history-light.png" width="250" alt="History: the last two weeks as bars and every day with its calories" />
   </picture>
 </p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/desktop-dark.png" />
+    <img src="docs/screenshots/desktop-light.png" width="780" alt="Today on a wide screen: the number on the left, the entries of the day on the right" />
+  </picture>
+</p>
+
+<p align="center"><sub>Pictures from the demo: a made-up person.</sub></p>
 
 ## ✨ Highlights
 
@@ -152,9 +165,8 @@ npm run dev      # http://localhost:5173, talks to http://localhost:5222/api
                  # http://localhost:5173/demo needs no backend
 npm test         # calculations, dates, numbers, export, demo
 npm run build    # type check and production build
+npm run screenshots   # the pictures above, from the demo
 ```
-
-The pictures above are made from the demo: [`scripts/screenshots.mjs`](frontend/scripts/screenshots.mjs) says how.
 
 </details>
 
@@ -222,9 +234,10 @@ frontend/src/
   demo/                the made-up person and the rules that stand in for the AI
 docs/screenshots/      pictures of the demo
 docker-compose.yml     PostgreSQL for working on this computer
+.github/               checks and template for pull requests
 ```
 
-## 🗺️ Known limits
+## ⚠️ Known limits
 
 1. The free server sleeps after 15 minutes without visitors; the first request after that takes up to a minute.
 2. One AI provider. When its free quota is used up, adding by hand still works.

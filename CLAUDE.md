@@ -5,6 +5,21 @@ Fitness tracker for a few invited people: meals, workouts and sleep from free te
 
 Planning documents are kept outside this repo. If they are available in the session, follow them; never copy personal data here.
 
+## Rules that are easy to break
+
+- **Whose row is it?** Every query for days, entries and goals has the person's id in it (`User.GetUserId()`). Somebody
+  else's row answers 404, exactly like one that does not exist. A new endpoint gets a test with two people.
+- **Closed by default.** An endpoint without a sign-in needs `[AllowAnonymous]` and a very good reason.
+- **AI never saves.** It returns drafts; its answer is checked like any other input.
+- **Never the live database.** Only the one from `docker-compose.yml`. No connection string of the live one on this
+  computer, and no `dotnet ef database update` against it: a release applies its migrations by itself.
+- **Migrations add first.** The old version runs until the new one is up, so a column is removed a release later.
+- **`Api` in `frontend/src/api/types.ts`** is everything the screens need from outside. Screens never call `fetch`.
+  A new method there is written twice: in `server.ts` and in `demo/api.ts`.
+- **The demo sends and keeps nothing:** no request, no `localStorage`.
+- **Nothing of one person stays for the next** on the same phone: what is kept in `localStorage` is cleared with the
+  sign-in (`App.tsx`).
+
 ## Branches
 
 | Branch | From | Merges into | Purpose |
@@ -41,20 +56,17 @@ docker compose up -d && cd backend/EzFit && dotnet test --solution EzFit.sln
 GitHub runs the same on every pull request (`.github/workflows/check.yml`). Vitest covers the calculations in
 `frontend/src/lib`, the backend tests go through the real API with a real PostgreSQL.
 
-## Rules that are easy to break
+## Documentation
 
-- **Whose row is it?** Every query for days, entries and goals has the person's id in it (`User.GetUserId()`). Somebody
-  else's row answers 404, exactly like one that does not exist. A new endpoint gets a test with two people.
-- **Closed by default.** An endpoint without a sign-in needs `[AllowAnonymous]` and a very good reason.
-- **AI never saves.** It returns drafts; its answer is checked like any other input.
-- **Never the live database.** Only the one from `docker-compose.yml`. No connection string of the live one on this
-  computer, and no `dotnet ef database update` against it: a release applies its migrations by itself.
-- **Migrations add first.** The old version runs until the new one is up, so a column is removed a release later.
-- **`Api` in `frontend/src/api/types.ts`** is everything the screens need from outside. Screens never call `fetch`.
-  A new method there is written twice: in `server.ts` and in `demo/api.ts`.
-- **The demo sends and keeps nothing:** no request, no `localStorage`. Pictures for the docs come only from it.
-- **Nothing of one person stays for the next** on the same phone: what is kept in `localStorage` is cleared with the
-  sign-in (`App.tsx`).
+| File | For | Keep in sync when |
+| :-- | :-- | :-- |
+| `README.md` | everyone, English | a feature, a limit, a setting or a setup step changes |
+| `CLAUDE.md` | Claude Code, English | architecture or rules change |
+
+- The README has the same look in all the user's apps: centred header (icon, name, one bold line, badges), a note with
+  the link to try it, pictures, then ✨ 🧱 🚀 🔁 📚 📁 🗺️ ⚠️ in this order; long text goes into `<details>`.
+- Pictures come only from the demo, up to 200 KB each: `npm run screenshots` (`scripts/screenshots.mjs` says how), after
+  a visible change.
 
 ## Working with the user
 
