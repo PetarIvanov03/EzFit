@@ -2,9 +2,9 @@
 
 Personal fitness tracker for logging meals, workouts, and sleep. Entries come from free text or a screenshot (a nutrition label, a workout summary), and an AI service extracts structured data — calories, macros, duration, heart rate, sleep stages — instead of requiring manual form entry.
 
-![.NET](https://img.shields.io/badge/.NET-8-512BD4)
+![.NET](https://img.shields.io/badge/.NET-10-512BD4)
 ![ASP.NET Core](https://img.shields.io/badge/ASP.NET_Core-Web_API-512BD4)
-![EF Core](https://img.shields.io/badge/EF_Core-8.0.29-512BD4)
+![EF Core](https://img.shields.io/badge/EF_Core-10-512BD4)
 ![PostgreSQL](https://img.shields.io/badge/DB-PostgreSQL-336791)
 ![React](https://img.shields.io/badge/React-19-61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-Vite_8-3178C6)
@@ -64,11 +64,11 @@ Swagger UI is available at `/swagger` in development.
 
 | Component | Version |
 |---|---|
-| .NET / ASP.NET Core Web API | 8 |
-| Entity Framework Core | 8.0.29 |
-| Npgsql.EntityFrameworkCore.PostgreSQL | 8.0.11 |
+| .NET / ASP.NET Core Web API | 10 |
+| Entity Framework Core | 10 |
+| Npgsql.EntityFrameworkCore.PostgreSQL | 10 |
 | SixLabors.ImageSharp | 3.1.12 |
-| Swashbuckle.AspNetCore (dev only) | 6.6.2 |
+| Swashbuckle.AspNetCore (dev only) | 10 |
 | React | 19 |
 | TypeScript / Vite | Vite 8 |
 | React Router | 7 |
@@ -83,7 +83,7 @@ Swagger UI is available at `/swagger` in development.
 
 ### Backend
 
-Requires the .NET 8 SDK.
+Requires the .NET 10 SDK.
 
 **1. Configure secrets**
 
