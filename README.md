@@ -162,7 +162,7 @@ In Render a colon in the name becomes `__` (`Accounts__InviteCode`). Secrets nev
 | `Accounts:OpenRegistration` | `false` | `true`: anybody can make an account without a code |
 | `Accounts:OwnerResetCode` | – | **Secret.** Only for the moment when the owner has forgotten the password |
 | `AiLimits:PerPersonPerDay` / `TotalPerDay` | 40 / 400 | Readings with AI |
-| `RateLimiting:SignIn` / `Log` / `Api` | 20 in 5 min / 10 / 120 a minute | Per address for signing in, per person for the rest |
+| `RateLimiting:SignIn` / `Log` / `Api` | 60 in 5 min / 10 / 120 a minute | Per address for signing in (and 10 tries in 15 min for one e-mail), per person for the rest |
 | `Uploads:MaxFiles` / `MaxFileBytes` / `MaxTotalBytes` | 20 / 3 MB / 14 MB | One request with photos |
 | `Cors:Origins` | the live site and localhost | Which sites may call the backend |
 | `Gemini:Model` | see `appsettings.json` | The model that reads |
