@@ -1,0 +1,26 @@
+# A number for every release, when the app is published by somebody else (Vercel, Render). With pages.yml this file is not needed.
+name: Version
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: version
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node .github/version.mjs release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
