@@ -32,16 +32,19 @@ Planning documents are kept outside this repo. If they are available in the sess
 
 - Never commit directly to `main` or `develop`.
 - `main` is the user's only: never push to it, open a PR into it or merge into it.
-- Open PRs only into `develop`, and only after the user has tested the work. The user reviews and merges.
+- Open PRs only into `develop`, and only after the user has said yes. The user reviews and merges.
 - Merges into `main` use merge commits (no squash), so `main` and `develop` stay comparable.
 - Never force-push and never use `--no-verify` (deny rules in `.claude/settings.json`).
+- `.claude/hooks/guard.mjs` asks or refuses before a risky git command;
+  it is a shared copy, not changed here.
 - The number of a version (`2026.12.1`) is given by `.github/version.mjs` after a merge into `main`, with a tag and a release.
   Nobody types it, and that file is a copy, the same in all the apps: it is not changed here.
 
 ## Ask first (always)
 
-1. **Commit and push.** Never on your own. Show what changed, propose a commit message (subject ≤ 60 chars,
-   imperative, body = what & why) and ask. Push only your own `feature/*`, `hotfix/*` or `experiment/*` branch.
+1. **What goes into `develop`.** On your own `feature/*` branch commit and push without asking, once the checks pass
+   (subject ≤ 60 chars, imperative, body = what & why). Before opening the PR into `develop`: show what changed, what was
+   and was not checked, and ask. On any other branch ask before each commit and push.
 2. **When unsure.** Ask one short question with your recommendation first.
 3. **Breaking changes.** The database schema and its migrations, the endpoints the live frontend calls, the settings on
    the servers, a new package or service. Say what breaks for whom and how you'd migrate, then wait.
