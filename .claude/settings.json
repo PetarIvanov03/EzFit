@@ -1,11 +1,7 @@
 {
   "permissions": {
     "ask": [
-      "Bash(git push)",
-      "Bash(git push *)",
       "Bash(gh pr create*)",
-      "PowerShell(git push)",
-      "PowerShell(git push *)",
       "PowerShell(gh pr create*)"
     ],
     "deny": [
@@ -37,6 +33,23 @@
       "PowerShell(git push --no-verify*)",
       "PowerShell(git push * --no-verify*)",
       "PowerShell(gh pr merge*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.mjs"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }
