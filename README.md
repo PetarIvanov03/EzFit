@@ -215,6 +215,7 @@ In Render a colon in the name becomes `__` (`Accounts__InviteCode`). Secrets nev
 | :-- | :-- | :-- |
 | [README.md](README.md) | everyone | This page |
 | [CLAUDE.md](CLAUDE.md) | AI-assisted development | Rules, conventions and checks |
+| [SECURITY.md](SECURITY.md) | everyone | How to report a weakness |
 
 ## 📁 Project structure
 
@@ -243,6 +244,8 @@ docker-compose.yml     PostgreSQL for working on this computer
 1. The free server sleeps after 15 minutes without visitors; the first request after that takes up to a minute.
 2. One AI provider. When its free quota is used up, adding by hand still works.
 3. No offline saving: without internet the app shows the last days and says why it cannot save.
+
+The fonts are [Manrope](https://github.com/googlefonts/manrope) and [Lora](https://github.com/cyrealtype/Lora-Cyrillic), under the Open Font License ([Manrope](frontend/public/licenses/manrope.txt), [Lora](frontend/public/licenses/lora.txt)).
 
 <br />
 
