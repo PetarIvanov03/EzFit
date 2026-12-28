@@ -8,7 +8,7 @@ import { whole } from "@/lib/format"
 export function Remaining({ sums, goals, isToday }: { sums: DaySums; goals: Goals | null; isToday: boolean }) {
   if (!goals) {
     return (
-      <section className="flex flex-col gap-2">
+      <section className="glow flex flex-col gap-3 rounded-3xl border border-line p-4 md:p-5">
         <BigNumber label={isToday ? "Eaten today" : "Eaten"} value={sums.kcal} />
         <p className="text-ink-2">
           <Link to="/goals" className="font-semibold text-accent underline underline-offset-4">
@@ -23,16 +23,16 @@ export function Remaining({ sums, goals, isToday }: { sums: DaySums; goals: Goal
   const left = goals.kcalTarget - sums.kcal
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="glow flex flex-col gap-3 rounded-3xl border border-line p-4 md:gap-4 md:p-5">
       <div className="flex flex-col gap-2">
         <BigNumber label={left < 0 ? "Over the goal" : isToday ? "Left today" : "Under the goal"} value={Math.abs(left)} />
         <Meter label="Calories" value={sums.kcal} goal={goals.kcalTarget} />
-        <p className="text-sm text-ink-3">
+        <p className="text-sm text-ink-2">
           {whole(sums.kcal)} eaten of {whole(goals.kcalTarget)}
         </p>
       </div>
 
-      <dl className="grid grid-cols-3 gap-4">
+      <dl className="grid grid-cols-3 gap-3">
         <Macro name="Protein" value={sums.protein} goal={goals.proteinTarget} />
         <Macro name="Carbs" value={sums.carbs} goal={goals.carbsTarget} />
         <Macro name="Fat" value={sums.fats} goal={goals.fatsTarget} />
@@ -46,8 +46,8 @@ function BigNumber({ label, value }: { label: string; value: number }) {
     <div>
       <p className="font-medium text-ink-2">{label}</p>
       <p className="flex items-baseline gap-2">
-        <span className="number text-7xl leading-none font-semibold">{whole(value)}</span>
-        <span className="text-xl font-medium text-ink-3">kcal</span>
+        <span className="number text-6xl leading-none font-bold tracking-tight md:text-7xl">{whole(value)}</span>
+        <span className="text-xl font-medium text-ink-2">kcal</span>
       </p>
     </div>
   )

@@ -12,7 +12,6 @@
     "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/lora": "^5.3.1",
     "@fontsource-variable/manrope": "^5.3.2",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/query-sync-storage-persister": "^5.108.9",

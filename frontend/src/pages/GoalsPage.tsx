@@ -4,6 +4,7 @@ import type { Goals } from "@/api/types"
 import { Button } from "@/components/Button"
 import { Choice } from "@/components/Choice"
 import { NumberField } from "@/components/Field"
+import { Fold } from "@/components/Fold"
 import { Notice } from "@/components/Notice"
 import { useToast } from "@/components/toast"
 import { usePageTitle } from "@/hooks/usePageTitle"
@@ -16,16 +17,18 @@ export function GoalsPage() {
   const goals = useGoals()
 
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-6 lg:mx-0 lg:max-w-5xl">
       <div>
         <h1 className="text-3xl leading-tight">Goals</h1>
         <p className="text-ink-3">For one day. “Today” counts down from them.</p>
       </div>
 
       {goals.error && <Notice tone={goals.data === undefined ? "bad" : "care"}>{goals.error.message}</Notice>}
-      {goals.data === undefined
-        ? !goals.error && <div className="h-64 animate-pulse rounded-3xl bg-well" aria-label="Loading" />
-        : <GoalsForm saved={goals.data} />}
+      {goals.data === undefined ? (
+        !goals.error && <div className="h-64 animate-pulse rounded-3xl bg-well" aria-label="Loading" />
+      ) : (
+        <GoalsForm saved={goals.data} />
+      )}
     </div>
   )
 }
@@ -89,26 +92,28 @@ function GoalsForm({ saved }: { saved: Goals | null }) {
   return (
     <form
       noValidate
-      className="flex flex-col gap-6"
+      className="grid gap-6 lg:grid-cols-2 lg:items-start lg:gap-8"
       onSubmit={(e) => {
         e.preventDefault()
         submit()
       }}
     >
-      <div className="flex flex-col gap-4">
-        <NumberField label="Calories" whole {...field("kcalTarget")} />
-        <div className="grid grid-cols-3 gap-3">
-          <NumberField label="Protein" unit="g" whole {...field("proteinTarget")} />
-          <NumberField label="Carbs" unit="g" whole {...field("carbsTarget")} />
-          <NumberField label="Fat" unit="g" whole {...field("fatsTarget")} />
+      <div className="flex flex-col gap-6 rounded-3xl border border-line bg-card p-4 md:p-5">
+        <div className="flex flex-col gap-4">
+          <NumberField label="Calories" whole {...field("kcalTarget")} />
+          <div className="grid grid-cols-3 gap-3">
+            <NumberField label="Protein" unit="g" whole {...field("proteinTarget")} />
+            <NumberField label="Carbs" unit="g" whole {...field("carbsTarget")} />
+            <NumberField label="Fat" unit="g" whole {...field("fatsTarget")} />
+          </div>
+          {fromMacros > 0 && <p className="text-sm text-ink-3">These grams make {whole(fromMacros)} kcal together.</p>}
         </div>
-        {fromMacros > 0 && <p className="text-sm text-ink-3">These grams make {whole(fromMacros)} kcal together.</p>}
-      </div>
 
-      {save.error && <Notice tone="bad">{save.error.message}</Notice>}
-      <Button look="main" type="submit" isBusy={save.isPending}>
-        Save goals
-      </Button>
+        {save.error && <Notice tone="bad">{save.error.message}</Notice>}
+        <Button look="main" type="submit" isBusy={save.isPending}>
+          Save goals
+        </Button>
+      </div>
 
       <Suggestion form={form} field={field} onChange={set} />
     </form>
@@ -120,6 +125,9 @@ interface SuggestionProps {
   field: (name: "age" | "weightKg" | "heightCm") => { value: string; error?: string; onChange: (value: string) => void }
   onChange: (patch: Record<string, string>) => void
 }
+
+// On a computer there is room for it beside the goals.
+const isWide = () => window.matchMedia("(min-width: 64rem)").matches
 
 function Suggestion({ form, field, onChange }: SuggestionProps) {
   const [activity, setActivity] = useState<(typeof activityLevels)[number]["value"]>("1.375")
@@ -134,8 +142,7 @@ function Suggestion({ form, field, onChange }: SuggestionProps) {
       : null
 
   return (
-    <details className="rounded-3xl border border-line bg-card px-4 open:pb-4">
-      <summary className="flex min-h-14 items-center font-semibold text-accent">Not sure? Get a suggestion</summary>
+    <Fold title="Not sure? Get a suggestion" startsOpen={isWide()}>
       <div className="flex flex-col gap-4">
         <Choice
           label="Formula for"
@@ -180,6 +187,6 @@ function Suggestion({ form, field, onChange }: SuggestionProps) {
           An estimate from the Mifflin–St Jeor formula, not medical advice. If you are pregnant, ill or under 18, ask a doctor.
         </p>
       </div>
-    </details>
+    </Fold>
   )
 }
