@@ -18,7 +18,9 @@ Planning documents are kept outside this repo. If they are available in the sess
   A new method there is written twice: in `server.ts` and in `demo/api.ts`.
 - **The demo sends and keeps nothing:** no request, no `localStorage`.
 - **Nothing of one person stays for the next** on the same phone: what is kept in `localStorage` is cleared with the
-  sign-in (`App.tsx`).
+  sign-in (`App.tsx`). Only the light or dark choice stays: it belongs to the device.
+- **Colours are names from `index.css`,** never written in a component. The dark ones are there twice, and the colour of the
+  browser bar is also in `public/theme.js` and `lib/theme.ts`: change them together.
 
 ## Branches
 
