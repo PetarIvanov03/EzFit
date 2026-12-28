@@ -22,7 +22,7 @@ export function People() {
         <CopyLink label="Copy the invite link" link={linkWith("/register", "invite", people.data.inviteCode)} />
       )}
 
-      <ul className="divide-y divide-line">
+      <ul className="divide-y divide-line overflow-hidden rounded-3xl border border-line bg-card px-4">
         {people.data?.people.map((person) => (
           <li key={person.id} className="flex min-h-16 items-center gap-3 py-2">
             <span className="min-w-0 flex-1">

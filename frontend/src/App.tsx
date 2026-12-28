@@ -10,6 +10,7 @@ import { ComposerProvider } from "@/components/composer/ComposerProvider"
 import { Layout } from "@/components/Layout"
 import { ToastProvider } from "@/components/Toasts"
 import { AccountPage } from "@/pages/AccountPage"
+import { BrokenPage } from "@/pages/BrokenPage"
 import { DayPage } from "@/pages/DayPage"
 import { GoalsPage } from "@/pages/GoalsPage"
 import { HistoryPage } from "@/pages/HistoryPage"
@@ -82,6 +83,7 @@ function SignedIn() {
 const routes = [
   {
     element: <Welcome />,
+    errorElement: <BrokenPage />,
     children: [
       { path: "/sign-in", element: <SignInPage /> },
       { path: "/register", element: <RegisterPage /> },
@@ -91,6 +93,7 @@ const routes = [
   { path: "/privacy", element: <PrivacyPage /> },
   {
     element: <SignedIn />,
+    errorElement: <BrokenPage />,
     children: [
       { path: "/", element: <DayPage /> },
       { path: "/day/:date", element: <DayPage /> },

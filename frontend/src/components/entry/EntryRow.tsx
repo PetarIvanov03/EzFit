@@ -8,8 +8,8 @@ export function EntryRow({ entry, onOpen }: { entry: Entry; onOpen: () => void }
 
   return (
     <li>
-      <button type="button" onClick={onOpen} className="flex min-h-16 w-full items-center gap-3 py-2.5 text-left active:bg-well">
-        <span className="flex w-11 shrink-0 flex-col items-center gap-0.5 text-ink-3">
+      <button type="button" onClick={onOpen} className="flex min-h-16 w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-well active:bg-well">
+        <span className="flex w-10 shrink-0 flex-col items-center gap-0.5 text-ink-3">
           <Icon className="size-5" aria-label={name} />
           {entry.time && <span className="text-xs tabular-nums">{entry.time}</span>}
         </span>

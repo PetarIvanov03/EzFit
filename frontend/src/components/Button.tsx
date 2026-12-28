@@ -30,7 +30,7 @@ export function IconButton({ label, className = "", ...rest }: ComponentProps<"b
       type="button"
       aria-label={label}
       title={label}
-      className={`inline-flex size-12 shrink-0 items-center justify-center rounded-2xl text-ink-2 active:bg-well disabled:opacity-30 ${className}`}
+      className={`inline-flex size-12 shrink-0 items-center justify-center rounded-2xl text-ink-2 hover:bg-well active:bg-well disabled:opacity-30 ${className}`}
       {...rest}
     />
   )

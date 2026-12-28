@@ -43,8 +43,9 @@ function DayView({ date, today }: { date: string; today: string }) {
   }
 
   return (
-    <div className="grid gap-7 md:grid-cols-2 md:items-start md:gap-10">
-      <div className="flex min-w-0 flex-col gap-6">
+    // The order in the page is that of the phone: numbers, field, list. On a computer the numbers stand on the right.
+    <div className="grid gap-4 md:grid-cols-2 md:grid-rows-[auto_auto_1fr] md:gap-x-8 md:gap-y-6 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="flex min-w-0 flex-col gap-4 md:col-span-2">
         <DayHeader date={date} today={today} />
 
         {error && (
@@ -55,15 +56,17 @@ function DayView({ date, today }: { date: string; today: string }) {
             </button>
           </Notice>
         )}
+      </div>
 
+      <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-2">
         {isReady ? (
           <Remaining sums={sums} goals={goals.data} isToday={isToday} />
         ) : (
-          !error && <div className="h-52 animate-pulse rounded-3xl bg-well" aria-label="Loading" />
+          !error && <div className="h-60 animate-pulse rounded-3xl bg-well" aria-label="Loading" />
         )}
 
         {sums && (sums.sleepMin !== null || sums.workouts > 0) && (
-          <ul className="flex flex-col gap-2 text-ink-2">
+          <ul className="flex flex-col gap-2 px-1 text-ink-2">
             {sums.sleepMin !== null && (
               <li className="flex items-center gap-2.5">
                 <Moon className="size-5 shrink-0 text-ink-3" aria-hidden />
@@ -81,23 +84,31 @@ function DayView({ date, today }: { date: string; today: string }) {
           </ul>
         )}
 
-        <ComposerBox day={date} />
+        <div className="mt-2 max-lg:hidden">
+          <UsualMeals day={date} isColumn />
+        </div>
       </div>
 
-      <div className="flex min-w-0 flex-col gap-7">
-        <UsualMeals day={date} />
+      <div className="min-w-0 md:col-start-1 md:row-start-3 lg:row-start-2">
+        <ComposerBox day={date} isReady={isToday} />
+      </div>
+
+      <div className="flex min-w-0 flex-col gap-7 max-md:pt-3 md:col-start-2 md:row-span-2 md:row-start-2 lg:col-start-1 lg:row-span-1 lg:row-start-3">
+        <div className="lg:hidden">
+          <UsualMeals day={date} />
+        </div>
 
         {day && (
-          <section aria-labelledby="entries" className="flex flex-col gap-1">
+          <section aria-labelledby="entries" className="flex flex-col gap-2">
             <h2 id="entries" className="text-lg">
               {isToday ? "So far today" : "On this day"}
             </h2>
             {day.entries.length === 0 ? (
-              <p className="py-3 text-ink-3">
+              <p className="rounded-3xl border border-line bg-card p-4 text-ink-2">
                 {isToday ? "Nothing yet. Write what you had for breakfast, or add it by hand." : "Nothing was logged."}
               </p>
             ) : (
-              <ul className="divide-y divide-line">
+              <ul className="divide-y divide-line overflow-hidden rounded-3xl border border-line bg-card">
                 {byTime(day.entries).map((entry) => (
                   <EntryRow key={entry.id} entry={entry} onOpen={() => setOpened(entry)} />
                 ))}
@@ -114,15 +125,15 @@ function DayView({ date, today }: { date: string; today: string }) {
 
 function DayHeader({ date, today }: { date: string; today: string }) {
   const next = addDays(date, 1)
-  const arrow = "inline-flex size-12 items-center justify-center rounded-2xl text-ink-2 active:bg-well"
+  const arrow = "inline-flex size-12 items-center justify-center rounded-2xl text-ink-2 hover:bg-well active:bg-well"
 
   return (
-    <header className="flex items-center justify-between gap-2">
+    <header className="flex items-center justify-between gap-2 md:justify-start md:gap-6">
       <div className="min-w-0">
         <h1 className="text-3xl leading-tight">{dayName(date, today)}</h1>
         <p className="text-ink-3">{longDay(date, today)}</p>
       </div>
-      <nav aria-label="Days" className="-mr-3 flex">
+      <nav aria-label="Days" className="-mr-3 flex md:mr-0">
         <Link to={`/day/${addDays(date, -1)}`} aria-label="The day before" className={arrow}>
           <ChevronLeft className="size-6" />
         </Link>

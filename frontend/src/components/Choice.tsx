@@ -20,7 +20,7 @@ export function Choice<T extends string>({ label, options, value, onChange, isLa
         {options.map((option) => (
           <label
             key={option.value}
-            className="flex min-h-11 flex-1 items-center justify-center rounded-xl px-2 text-center text-sm font-semibold text-ink-2 has-checked:bg-card has-checked:text-ink has-checked:ring-1 has-checked:ring-line-strong has-focus-visible:outline-3 has-focus-visible:outline-accent"
+            className="flex min-h-11 flex-1 items-center justify-center rounded-xl px-2 text-center text-sm font-semibold text-ink-2 transition-colors has-checked:bg-card has-checked:text-ink has-checked:ring-1 has-checked:ring-line-strong has-focus-visible:outline-3 has-focus-visible:outline-accent"
           >
             <input
               type="radio"

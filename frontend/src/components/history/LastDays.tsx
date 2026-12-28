@@ -29,7 +29,7 @@ export function LastDays({ days, goal, today }: { days: Day[]; goal: number | nu
   const chosenBar = bars.find((bar) => bar.date === chosen)
 
   return (
-    <section aria-labelledby="last-days" className="flex flex-col gap-3">
+    <section aria-labelledby="last-days" className="flex flex-col gap-3 rounded-3xl border border-line bg-card p-4 md:p-5">
       <div>
         <h2 id="last-days" className="text-lg">
           Last two weeks
@@ -46,7 +46,7 @@ export function LastDays({ days, goal, today }: { days: Day[]; goal: number | nu
       <div className="relative" style={{ height: HEIGHT }} onPointerLeave={() => setChosen(null)}>
         {goal !== null && (
           <div className="absolute inset-x-0 border-t border-dashed border-line-strong" style={{ bottom: (goal / top) * HEIGHT }}>
-            <span className="absolute right-0 bottom-0.5 rounded bg-paper/80 px-1 text-xs text-ink-3">goal {whole(goal)}</span>
+            <span className="absolute right-0 bottom-0.5 rounded bg-card/80 px-1 text-xs text-ink-3">goal {whole(goal)}</span>
           </div>
         )}
         <div className="flex h-full items-end gap-0.5 border-b border-line-strong">
@@ -62,7 +62,7 @@ export function LastDays({ days, goal, today }: { days: Day[]; goal: number | nu
               className="group flex h-full flex-1 items-end justify-center"
             >
               <span
-                className={`w-full max-w-5 rounded-t-sm transition-opacity ${date === today ? "bg-accent/45" : "bg-accent"} ${chosen !== null && chosen !== date ? "opacity-50" : ""}`}
+                className={`w-full max-w-5 xl:max-w-9 rounded-t-md transition-opacity ${date === today ? "bg-accent/45" : "bg-accent"} ${chosen !== null && chosen !== date ? "opacity-50" : ""}`}
                 style={{ height: kcal === null ? 0 : Math.max(3, (kcal / top) * HEIGHT) }}
               />
             </button>
