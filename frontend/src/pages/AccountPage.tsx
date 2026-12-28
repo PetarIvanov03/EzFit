@@ -9,7 +9,9 @@ import { People } from "@/components/account/People"
 import { Button } from "@/components/Button"
 import { buttonClass } from "@/components/buttonClass"
 import { PasswordField } from "@/components/Field"
+import { Fold } from "@/components/Fold"
 import { Notice } from "@/components/Notice"
+import { ThemeChoice } from "@/components/ThemeChoice"
 import { useToast } from "@/components/toast"
 import { usePageTitle } from "@/hooks/usePageTitle"
 import { readAllDays, toCsv } from "@/lib/csv"
@@ -21,33 +23,47 @@ export function AccountPage() {
   const account = useQuery({ queryKey: ["account"], queryFn: accountApi.get })
 
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-8">
-      <div>
+    <div className="mx-auto grid w-full max-w-xl gap-8 lg:mx-0 lg:max-w-5xl lg:grid-cols-2">
+      <div className="lg:col-span-2">
         <h1 className="text-3xl leading-tight">Account</h1>
         <p className="min-h-6 truncate text-ink-3">{account.data?.email}</p>
       </div>
-      {account.error && <Notice tone="bad">{account.error.message}</Notice>}
+      {account.error && (
+        <div className="lg:col-span-2">
+          <Notice tone="bad">{account.error.message}</Notice>
+        </div>
+      )}
 
-      {account.data?.isOwner && <People />}
-      <YourData />
+      <div className="flex min-w-0 flex-col gap-8">
+        {account.data?.isOwner && <People />}
+        {/* On a computer it is always in the menu on the left. */}
+        <div className="lg:hidden">
+          <Part title="Look">
+            <ThemeChoice />
+          </Part>
+        </div>
+        <YourData />
+      </div>
 
-      <Part title="Sign-in">
-        <SignOut />
-        <Fold title="Change password">
-          <ChangePassword email={account.data?.email ?? ""} />
-        </Fold>
-        <Fold title="Delete account">
-          <DeleteAccount />
-        </Fold>
-      </Part>
-      <a
-        className="inline-flex min-h-12 items-center self-start font-semibold text-accent underline underline-offset-4"
-        href={reportUrl()}
-        target="_blank"
-        rel="noopener"
-      >
-        Report a problem
-      </a>
+      <div className="flex min-w-0 flex-col gap-8">
+        <Part title="Sign-in">
+          <SignOut />
+          <Fold title="Change password">
+            <ChangePassword email={account.data?.email ?? ""} />
+          </Fold>
+          <Fold title="Delete account">
+            <DeleteAccount />
+          </Fold>
+        </Part>
+        <a
+          className="inline-flex min-h-12 items-center self-start font-semibold text-accent underline underline-offset-4"
+          href={reportUrl()}
+          target="_blank"
+          rel="noopener"
+        >
+          Report a problem
+        </a>
+      </div>
     </div>
   )
 }
@@ -58,15 +74,6 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
       <h2 className="text-lg">{title}</h2>
       {children}
     </section>
-  )
-}
-
-function Fold({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <details className="rounded-3xl border border-line bg-card px-4 open:pb-4">
-      <summary className="flex min-h-14 items-center font-semibold text-accent">{title}</summary>
-      {children}
-    </details>
   )
 }
 
@@ -168,7 +175,9 @@ function DeleteAccount() {
       isBusy={remove.isPending}
       onSubmit={() => remove.mutate(password)}
     >
-      <p className="text-ink-2">Everything you have logged goes with it and cannot come back. Download your entries first if you want them.</p>
+      <p className="text-ink-2">
+        Everything you have logged goes with it and cannot come back. Download your entries first if you want them.
+      </p>
       <PasswordField label="Password" value={password} onChange={setPassword} />
     </AccountForm>
   )

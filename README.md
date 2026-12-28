@@ -7,7 +7,7 @@
 **How much can I still eat today? One number answers.**<br />
 Write a sentence or add a photo: a meal, a workout, a night's sleep. AI fills in the numbers, you check them and save.
 
-[![Try the demo](https://img.shields.io/badge/▶_try_the_demo-964410?style=for-the-badge)](https://ez-fit.vercel.app/demo)
+[![Try the demo](https://img.shields.io/badge/▶_try_the_demo-0a6472?style=for-the-badge)](https://ez-fit.vercel.app/demo)
 &nbsp;
 [![Checks](https://github.com/PetarIvanov03/EzFit/actions/workflows/check.yml/badge.svg?branch=develop)](https://github.com/PetarIvanov03/EzFit/actions/workflows/check.yml)
 
@@ -40,7 +40,7 @@ ASP.NET Core &nbsp;·&nbsp; PostgreSQL &nbsp;·&nbsp; React &nbsp;·&nbsp; Gemin
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/desktop-dark.png" />
-    <img src="docs/screenshots/desktop-light.png" width="780" alt="Today on a wide screen: the number on the left, the entries of the day on the right" />
+    <img src="docs/screenshots/desktop-light.png" width="780" alt="Today on a wide screen: the menu on the left, the field and the entries of the day in the middle, what is left on the right" />
   </picture>
 </p>
 
@@ -55,6 +55,8 @@ ASP.NET Core &nbsp;·&nbsp; PostgreSQL &nbsp;·&nbsp; React &nbsp;·&nbsp; Gemin
 - 🔁 **Usual meals in one tap,** taken from what you log most.
 - ✋ **By hand too,** without any AI. A comma and a dot both work.
 - 📅 **History and goals:** weeks with averages, and a calculator that suggests goals.
+- 🖥️ **Phone and computer:** the same functions, laid out for each. On a computer all the days are in one table with the chosen day beside it.
+- 🌗 **Light and dark:** as on the device, or chosen by hand in Account.
 - 🎮 **Demo** at `/demo`: the same screens on made-up data, with no account, no server and no AI.
 
 **Built to be trusted**
@@ -100,6 +102,7 @@ Totals, averages and what is left are calculated on the phone from the entries, 
 - **Sessions in the database, not signed tokens.** A device holds a random token, the database only its hash. Signing out, a new password or a removed account count from the next request, and there is no signing key to keep on a server whose disk is thrown away on every start. The token goes in a header, because phones block cookies between the two domains.
 - **Closed by default.** Every endpoint asks for a sign-in unless it says `[AllowAnonymous]`; a test walks through all of them.
 - **No e-mails.** The app sends none, so a forgotten password goes through the owner: a one-time link, valid for a day.
+- **The theme is set before the first picture** by a small file of its own, `frontend/public/theme.js`: the Content-Security-Policy allows no scripts inside the page, and later would be a flash of the wrong colours. The choice belongs to the device, so it stays after signing out.
 - **The demo is another answer to the same interface.** The screens ask `Api` for everything; in the demo it lives in the memory of the page and a few rules stand in for the AI. Nothing is sent or kept, and a reload starts it over.
 - **AI is counted in the database.** A restart of the free server does not give a second portion.
 
@@ -245,7 +248,7 @@ docker-compose.yml     PostgreSQL for working on this computer
 2. One AI provider. When its free quota is used up, adding by hand still works.
 3. No offline saving: without internet the app shows the last days and says why it cannot save.
 
-The fonts are [Manrope](https://github.com/googlefonts/manrope) and [Lora](https://github.com/cyrealtype/Lora-Cyrillic), under the Open Font License ([Manrope](frontend/public/licenses/manrope.txt), [Lora](frontend/public/licenses/lora.txt)).
+The font is [Manrope](https://github.com/googlefonts/manrope), under the [Open Font License](frontend/public/licenses/manrope.txt).
 
 <br />
 

@@ -1,51 +1,75 @@
 @import "tailwindcss";
 @import "@fontsource-variable/manrope/wght.css";
-@import "@fontsource-variable/lora/wght.css";
 
-/* Paper, brown ink, a serif for titles and numbers, burnt orange for what can be tapped.
+/* Aurora, quietly: cool white, one teal for what can be tapped, a soft light behind the main number.
    Green, red and amber mean only good, bad and careful. Components use these names, never a colour. */
 :root {
   color-scheme: light;
-  --paper: #f8f2e7;
-  --card: #fffdf8;
-  --well: #f0e7d6;
-  --line: #e2d6c1;
-  --line-strong: #8a7a60;
-  --ink: #2c231a;
-  --ink-2: #574a3b;
-  --ink-3: #6a5b48;
-  --accent: #964410;
+  --paper: #eef4f5;
+  --card: #ffffff;
+  --well: #e2ecee;
+  --line: #d3e0e3;
+  --line-strong: #6c8288;
+  --ink: #12242a;
+  --ink-2: #3f555c;
+  --ink-3: #50666d;
+  --accent: #0a6472;
   --on-accent: #ffffff;
-  --accent-soft: #f8e5d3;
-  --good: #3c6626;
-  --good-soft: #e4efd8;
-  --bad: #a32a1d;
-  --bad-soft: #f9e2dc;
-  --care: #7b5100;
-  --care-soft: #f7e8c4;
+  --accent-soft: #d3eef1;
+  --good: #13663f;
+  --good-soft: #d4f0e0;
+  --bad: #a92745;
+  --bad-soft: #fbdfe5;
+  --care: #754a00;
+  --care-soft: #fcebc6;
+  --glow: #c4e8ea;
 }
 
+/* Dark by the device, unless the person chose light; or chosen by hand. The script in index.html sets data-theme. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --paper: #1a1511;
-    --card: #241d17;
-    --well: #30271f;
-    --line: #3f3428;
-    --line-strong: #8c7b63;
-    --ink: #f5ecdf;
-    --ink-2: #d0c2ae;
-    --ink-3: #b3a48f;
-    --accent: #f0a56b;
-    --on-accent: #2b1303;
-    --accent-soft: #41260f;
-    --good: #a9d18b;
-    --good-soft: #22301a;
-    --bad: #ffa193;
-    --bad-soft: #451e17;
-    --care: #eebd6a;
-    --care-soft: #39290e;
+    --paper: #0c1619;
+    --card: #142226;
+    --well: #1f3136;
+    --line: #294047;
+    --line-strong: #7f979e;
+    --ink: #ecf5f7;
+    --ink-2: #bfd0d5;
+    --ink-3: #a0b4ba;
+    --accent: #7fdce2;
+    --on-accent: #04292d;
+    --accent-soft: #15424b;
+    --good: #83e0b0;
+    --good-soft: #123c2c;
+    --bad: #ffa3b8;
+    --bad-soft: #4c1e34;
+    --care: #f7c877;
+    --care-soft: #3d2e14;
+    --glow: #12434b;
   }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0c1619;
+  --card: #142226;
+  --well: #1f3136;
+  --line: #294047;
+  --line-strong: #7f979e;
+  --ink: #ecf5f7;
+  --ink-2: #bfd0d5;
+  --ink-3: #a0b4ba;
+  --accent: #7fdce2;
+  --on-accent: #04292d;
+  --accent-soft: #15424b;
+  --good: #83e0b0;
+  --good-soft: #123c2c;
+  --bad: #ffa3b8;
+  --bad-soft: #4c1e34;
+  --care: #f7c877;
+  --care-soft: #3d2e14;
+  --glow: #12434b;
 }
 
 @theme inline {
@@ -68,7 +92,7 @@
   --color-care-soft: var(--care-soft);
 
   --font-sans: "Manrope Variable", system-ui, sans-serif;
-  --font-serif: "Lora Variable", Georgia, serif;
+  --color-glow: var(--glow);
 }
 
 @layer base {
@@ -84,15 +108,23 @@
   h1,
   h2,
   h3 {
-    font-family: var(--font-serif);
-    font-weight: 600;
+    font-weight: 700;
     text-wrap: balance;
+  }
+
+  button {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   }
 
   button:not(:disabled),
   summary,
   label[for] {
     cursor: pointer;
+  }
+
+  ::selection {
+    background: var(--accent-soft);
   }
 
   :focus-visible {
@@ -112,8 +144,17 @@
 }
 
 @utility number {
-  font-family: var(--font-serif);
   font-variant-numeric: lining-nums;
+}
+
+/* The light behind the main number. The words on it are checked against its strongest point. */
+@utility glow {
+  background: radial-gradient(110% 130% at 0% 0%, var(--glow), transparent 72%), var(--card);
+}
+
+/* Colours change at once when the theme does. */
+:root[data-switching] * {
+  transition: none !important;
 }
 
 /* A sheet from below on a phone, a window in the middle on a big screen. */
@@ -131,7 +172,7 @@
 }
 
 .sheet::backdrop {
-  background: rgb(20 14 8 / 0.5);
+  background: rgb(4 20 24 / 0.5);
 }
 
 .sheet[open] {

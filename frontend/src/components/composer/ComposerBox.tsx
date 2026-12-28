@@ -7,22 +7,29 @@ import { Notice } from "@/components/Notice"
 // A phone keyboard has no Shift+Enter, so there Enter is a new line and only the button sends.
 const hasKeyboard = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches
 
-export function ComposerBox({ day }: { day: string }) {
+/** `isReady` puts the cursor in the field at once, only where there is a real keyboard. */
+export function ComposerBox({ day, isReady = false }: { day: string; isReady?: boolean }) {
   const { text, setText, photos, addPhotos, removePhoto, step, problem, examples, send, addByHand } = useComposer()
   const fileInput = useRef<HTMLInputElement>(null)
+  const textField = useRef<HTMLTextAreaElement>(null)
   const isBusy = step !== "writing"
+
+  useEffect(() => {
+    if (isReady && hasKeyboard()) textField.current?.focus({ preventScroll: true })
+  }, [isReady])
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-3xl border border-line bg-card p-3"
+      className="flex flex-col gap-3 rounded-3xl border border-line bg-card p-3 has-[textarea:focus]:border-accent has-[textarea:focus]:ring-1 has-[textarea:focus]:ring-accent"
       onSubmit={(e) => {
         e.preventDefault()
         send(day)
       }}
     >
       <label className="flex flex-col gap-1">
-        <span className="px-2 pt-1 font-serif text-lg font-semibold">What did you eat, or do?</span>
+        <span className="px-2 pt-1 text-lg font-bold">What did you eat, or do?</span>
         <textarea
+          ref={textField}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
@@ -33,7 +40,7 @@ export function ComposerBox({ day }: { day: string }) {
           rows={2}
           maxLength={1000}
           placeholder="Two eggs and toast. Ran 5 km in 28 min. Slept 7 h 20 min."
-          className="field-sizing-content max-h-40 min-h-16 w-full resize-none rounded-2xl bg-transparent px-2 py-1 text-base placeholder:text-ink-3"
+          className="field-sizing-content max-h-40 min-h-16 lg:min-h-9 w-full resize-none rounded-2xl bg-transparent px-2 py-1 text-base outline-none placeholder:text-ink-3"
         />
       </label>
 

@@ -16,7 +16,7 @@ export function PrivacyPage() {
       </Part>
       <Part title="Where">
         In a database at Neon, behind a server at Render. The pages come from Vercel. On your phone stay your sign-in and the last
-        days, until you sign out.
+        days, until you sign out, and light or dark if you have chosen one.
       </Part>
       <Part title="The AI">
         When you write a sentence or add a photo, it is sent to Google Gemini to be read, and Google handles it under{" "}
