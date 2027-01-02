@@ -6,5 +6,5 @@ declare const __BUILD__: string
  */
 export function reportUrl(language = navigator.language) {
   const page = language.startsWith("bg") ? "report/" : "report/en/"
-  return `https://petarivanov03.github.io/portfolio/${page}?${new URLSearchParams({ app: "ezfit", v: __BUILD__ })}`
+  return `https://ivanovp.site/${page}?${new URLSearchParams({ app: "ezfit", v: __BUILD__ })}`
 }
