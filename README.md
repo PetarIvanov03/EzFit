@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="frontend/public/icon-192.png" width="88" alt="" />
+<img src="frontend/public/app-192.png" width="88" alt="" />
 
 # EzFit
 
