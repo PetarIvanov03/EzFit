@@ -7,7 +7,7 @@
 **How much can I still eat today? One number answers.**<br />
 Write a sentence or add a photo: a meal, a workout, a night's sleep. AI fills in the numbers, you check them and save.
 
-[![Try the demo](https://img.shields.io/badge/▶_try_the_demo-0a6472?style=for-the-badge)](https://ez-fit.vercel.app/demo)
+[![Try the demo](https://img.shields.io/badge/▶_try_the_demo-0a6472?style=for-the-badge)](https://ezfit.ivanovp.site/demo)
 &nbsp;
 [![Checks](https://github.com/PetarIvanov03/ezfit/actions/workflows/check.yml/badge.svg?branch=develop)](https://github.com/PetarIvanov03/ezfit/actions/workflows/check.yml)
 
@@ -18,7 +18,7 @@ ASP.NET Core &nbsp;·&nbsp; PostgreSQL &nbsp;·&nbsp; React &nbsp;·&nbsp; Gemin
 <br />
 
 > [!NOTE]
-> **Try the demo** (made-up data, no account): **https://ez-fit.vercel.app/demo**. The real app on the same site needs an invite from the person who runs it.
+> **Try the demo** (made-up data, no account): **https://ezfit.ivanovp.site/demo**. The real app on the same site needs an invite from the person who runs it.
 
 <p align="center">
   <picture>
